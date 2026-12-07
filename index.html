@@ -37,8 +37,8 @@
     .buzzer-btn:active { transform: scale(0.96); }
   </style>
 
-  <!-- Ably Realtime Client (Reliable WebSocket relay with zero backend required) -->
-  <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+  <!-- Ably v3+ Device SDK for MAU pricing compatibility -->
+  <script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
   <!-- lamejs for browser-side MP3 encoding -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
@@ -278,10 +278,6 @@
   </main>
 
   <script>
-    // ==========================================
-    // ABLY CONFIGURATION (Client-to-Client WebSocket Relay)
-    // Replace this string with your Root API key (format: appId.keyId:secretKey)
-    // ==========================================
     const ABLY_API_KEY = 'qo0tHg.NzSmYg:pZihPrxpiMI2j4Af6gFhy6QhYeMHzs3NBQuRbC6DZmg';
 
     const STATE = {
@@ -418,11 +414,6 @@
 
     // --- HOST LOGIC ---
     btnChooseHost.addEventListener('click', () => {
-      if (ABLY_API_KEY === 'PASTE_YOUR_ABLY_KEY_HERE') {
-        alert('Please paste your full Ably API Key into index.html first.');
-        return;
-      }
-
       getAudioContext();
       if (!STATE.defaultAudioBuffer) {
         STATE.defaultAudioBuffer = generatePresetBuffer('bell');
@@ -441,69 +432,73 @@
       statusText.textContent = 'Connecting...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      STATE.client = new Ably.Realtime({
-        key: ABLY_API_KEY,
-        autoConnect: true,
-        transports: ['web_socket', 'xhr_streaming']
-      });
-
-      STATE.client.connection.on((stateChange) => {
-        if (stateChange.current === 'connected') {
-          statusText.textContent = 'Live (Room Ready)';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        } else if (stateChange.current === 'failed' || stateChange.current === 'suspended') {
-          statusText.textContent = 'Connection Error';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-        }
-      });
-
-      STATE.channel = STATE.client.channels.get('quiz-' + STATE.roomCode);
-
-      // Presence: track connected teams
-      STATE.channel.presence.subscribe('enter', (member) => {
-        if (member.data && member.data.name) {
-          STATE.connectedTeams.add(member.data.name);
-          playerCount.textContent = STATE.connectedTeams.size;
-          STATE.channel.publish('lock-state', { isUnlocked: STATE.isUnlocked });
-        }
-      });
-
-      // Listen for team buzzes
-      STATE.channel.subscribe('team-buzz', (msg) => {
-        if (!STATE.isUnlocked) return;
-
-        const now = Date.now();
-        const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
-        const teamName = msg.data.name || 'Anonymous';
-
-        const soundToPlay = getBufferForTeam(teamName);
-        playAudioBuffer(soundToPlay);
-
-        const rank = STATE.buzzQueue.length + 1;
-        const buzzRecord = {
-          name: teamName,
-          timestamp: now,
-          offsetMs: offset,
-          rank: rank,
-          hasCustomAudio: !!(STATE.teamAudioBuffers[teamName.trim().toLowerCase()])
-        };
-        STATE.buzzQueue.push(buzzRecord);
-
-        if (STATE.sessionActive) {
-          STATE.sessionEvents.push({
-            offsetSec: offset / 1000,
-            buffer: soundToPlay
-          });
-        }
-
-        renderQueue();
-
-        // Broadcast ranking to contestants
-        STATE.channel.publish('buzz-result', {
-          teamName: teamName,
-          rank: rank
+      try {
+        STATE.client = new Ably.Realtime({
+          key: ABLY_API_KEY,
+          clientId: 'host-' + STATE.roomCode,
+          tls: true,
+          autoConnect: true,
+          echoMessages: false
         });
-      });
+
+        STATE.client.connection.on((stateChange) => {
+          if (stateChange.current === 'connected') {
+            statusText.textContent = 'Live (Room Ready)';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          } else if (stateChange.current === 'failed' || stateChange.current === 'suspended') {
+            statusText.textContent = 'Connection Error';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+          }
+        });
+
+        STATE.channel = STATE.client.channels.get('quiz-' + STATE.roomCode);
+
+        STATE.channel.presence.subscribe('enter', (member) => {
+          if (member.data && member.data.name) {
+            STATE.connectedTeams.add(member.data.name);
+            playerCount.textContent = STATE.connectedTeams.size;
+            STATE.channel.publish('lock-state', { isUnlocked: STATE.isUnlocked });
+          }
+        });
+
+        STATE.channel.subscribe('team-buzz', (msg) => {
+          if (!STATE.isUnlocked) return;
+
+          const now = Date.now();
+          const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
+          const teamName = msg.data.name || 'Anonymous';
+
+          const soundToPlay = getBufferForTeam(teamName);
+          playAudioBuffer(soundToPlay);
+
+          const rank = STATE.buzzQueue.length + 1;
+          const buzzRecord = {
+            name: teamName,
+            timestamp: now,
+            offsetMs: offset,
+            rank: rank,
+            hasCustomAudio: !!(STATE.teamAudioBuffers[teamName.trim().toLowerCase()])
+          };
+          STATE.buzzQueue.push(buzzRecord);
+
+          if (STATE.sessionActive) {
+            STATE.sessionEvents.push({
+              offsetSec: offset / 1000,
+              buffer: soundToPlay
+            });
+          }
+
+          renderQueue();
+
+          STATE.channel.publish('buzz-result', {
+            teamName: teamName,
+            rank: rank
+          });
+        });
+      } catch (err) {
+        statusText.textContent = 'Init Error';
+        statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+      }
     }
 
     function renderQueue() {
@@ -538,7 +533,6 @@
       });
     }
 
-    // Host Controls
     btnUnlockBuzzers.addEventListener('click', () => {
       STATE.isUnlocked = true;
       btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev-orange cursor-pointer';
@@ -759,11 +753,6 @@
     });
 
     btnJoinRoom.addEventListener('click', () => {
-      if (ABLY_API_KEY === 'PASTE_YOUR_ABLY_KEY_HERE') {
-        alert('Host app has not set up their Ably Key in index.html.');
-        return;
-      }
-
       const name = inputPlayerName.value.trim();
       const code = inputRoomCode.value.trim();
 
@@ -776,62 +765,73 @@
       joinStatusHelp.textContent = 'Connecting to Ably network...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      STATE.client = new Ably.Realtime({
-        key: ABLY_API_KEY,
-        autoConnect: true,
-        transports: ['web_socket', 'xhr_streaming']
-      });
+      try {
+        STATE.client = new Ably.Realtime({
+          key: ABLY_API_KEY,
+          clientId: 'team-' + encodeURIComponent(name) + '-' + Math.floor(Math.random() * 10000),
+          tls: true,
+          autoConnect: true,
+          echoMessages: false
+        });
 
-      const failTimer = setTimeout(() => {
-        if (!playerJoinForm.classList.contains('hidden')) {
-          btnJoinRoom.disabled = false;
-          btnJoinRoom.classList.remove('opacity-50');
-          joinStatusHelp.textContent = 'Failed to connect. Check Ably Key format or network connection.';
-          statusText.textContent = 'Failed';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-        }
-      }, 8000);
+        const failTimer = setTimeout(() => {
+          if (!playerJoinForm.classList.contains('hidden')) {
+            btnJoinRoom.disabled = false;
+            btnJoinRoom.classList.remove('opacity-50');
+            joinStatusHelp.textContent = 'Connection timed out. Check connection or Ably Key.';
+            statusText.textContent = 'Failed';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+          }
+        }, 10000);
 
-      STATE.client.connection.on((stateChange) => {
-        if (stateChange.current === 'connected') {
-          clearTimeout(failTimer);
-          statusText.textContent = `Connected (${code})`;
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          playerConnectedCode.textContent = code;
-          playerJoinForm.classList.add('hidden');
-          playerBuzzerView.classList.remove('hidden');
+        STATE.client.connection.on((stateChange) => {
+          if (stateChange.current === 'connected') {
+            clearTimeout(failTimer);
+            statusText.textContent = `Connected (${code})`;
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            playerConnectedCode.textContent = code;
+            playerJoinForm.classList.add('hidden');
+            playerBuzzerView.classList.remove('hidden');
 
-          STATE.channel = STATE.client.channels.get('quiz-' + code);
-          STATE.channel.presence.enter({ name: name });
+            STATE.channel = STATE.client.channels.get('quiz-' + code);
+            STATE.channel.presence.enter({ name: name });
 
-          STATE.channel.subscribe('lock-state', (msg) => {
-            if (msg.data.isUnlocked) {
-              unlockPlayerBuzzer();
-            } else {
-              lockPlayerBuzzer();
-            }
-          });
-
-          STATE.channel.subscribe('buzz-result', (msg) => {
-            if (msg.data && msg.data.teamName === name) {
-              if (msg.data.rank === 1) {
-                playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
-                playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
+            STATE.channel.subscribe('lock-state', (msg) => {
+              if (msg.data.isUnlocked) {
+                unlockPlayerBuzzer();
               } else {
-                playerFeedback.textContent = `Position #${msg.data.rank} in queue`;
-                playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
+                lockPlayerBuzzer();
               }
-            }
-          });
-        } else if (stateChange.current === 'failed' || stateChange.current === 'suspended') {
-          clearTimeout(failTimer);
-          btnJoinRoom.disabled = false;
-          btnJoinRoom.classList.remove('opacity-50');
-          joinStatusHelp.textContent = `Connection ${stateChange.current}. Check Ably Key permissions.`;
-          statusText.textContent = 'Connection failed';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-        }
-      });
+            });
+
+            STATE.channel.subscribe('buzz-result', (msg) => {
+              if (msg.data && msg.data.teamName === name) {
+                if (msg.data.rank === 1) {
+                  playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
+                  playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
+                } else {
+                  playerFeedback.textContent = `Position #${msg.data.rank} in queue`;
+                  playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
+                }
+              }
+            });
+          } else if (stateChange.current === 'failed' || stateChange.current === 'suspended') {
+            clearTimeout(failTimer);
+            btnJoinRoom.disabled = false;
+            btnJoinRoom.classList.remove('opacity-50');
+            const errReason = stateChange.reason ? stateChange.reason.message : stateChange.current;
+            joinStatusHelp.textContent = `Connection ${errReason}. Check key permissions.`;
+            statusText.textContent = 'Connection failed';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+          }
+        });
+      } catch (err) {
+        btnJoinRoom.disabled = false;
+        btnJoinRoom.classList.remove('opacity-50');
+        joinStatusHelp.textContent = 'Error initializing Ably client.';
+        statusText.textContent = 'Init Error';
+        statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+      }
     });
 
     function unlockPlayerBuzzer() {
