@@ -5,7 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Real-Time Quiz Buzzer</title>
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  <style>
+  body { background-color: #020617; color: #f8fafc; touch-action: manipulation; }
+  .bg-slate-950 { background-color: #020617; }
+  .bg-slate-900 { background-color: #0f172a; }
+  .bg-slate-800 { background-color: #1e293b; }
+  .border-slate-800 { border-color: #1e293b; }
+  .border-slate-700 { border-color: #334155; }
+  .text-slate-400 { color: #94a3b8; }
+  .text-slate-300 { color: #cbd5e1; }
+  .buzzer-btn:active { transform: scale(0.96); }
+</style>
   <!-- PeerJS for WebRTC real-time P2P communication -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- lamejs for browser-side MP3 encoding -->
