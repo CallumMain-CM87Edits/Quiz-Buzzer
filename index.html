@@ -3,19 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Real-Time Quiz Buzzer</title>
+  <title>Callum's Podcast Quiz Buzzer</title>
   
-  <!-- Precompiled CSS (No runtime eval / CSP safe) -->
+  <!-- Inter Font for Energy Voice editorial style -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Precompiled CSS (CSP safe) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
   <style>
-    body { background-color: #020617; color: #f8fafc; touch-action: manipulation; overscroll-behavior-y: contain; }
-    .bg-slate-950 { background-color: #020617; }
-    .bg-slate-900 { background-color: #0f172a; }
-    .bg-slate-800 { background-color: #1e293b; }
-    .border-slate-800 { border-color: #1e293b; }
-    .border-slate-700 { border-color: #334155; }
-    .text-slate-400 { color: #94a3b8; }
-    .text-slate-300 { color: #cbd5e1; }
+    :root {
+      --ev-bg: #121417;
+      --ev-surface: #1b1e23;
+      --ev-surface-alt: #232830;
+      --ev-border: #2d333d;
+      --ev-orange: #ea580c;
+      --ev-orange-hover: #f97316;
+    }
+    body {
+      background-color: var(--ev-bg);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
+      overscroll-behavior-y: contain;
+    }
+    .bg-ev-bg { background-color: var(--ev-bg); }
+    .bg-ev-surface { background-color: var(--ev-surface); }
+    .bg-ev-surface-alt { background-color: var(--ev-surface-alt); }
+    .border-ev { border-color: var(--ev-border); }
+    .text-ev-orange { color: var(--ev-orange-hover); }
+    .bg-ev-orange { background-color: var(--ev-orange); }
+    .bg-ev-orange:hover { background-color: var(--ev-orange-hover); }
+    .border-ev-orange { border-color: var(--ev-orange); }
     .buzzer-btn:active { transform: scale(0.96); }
   </style>
 
@@ -24,48 +44,51 @@
   <!-- lamejs for browser-side MP3 encoding -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col selection:bg-indigo-600 selection:text-white">
+<body class="bg-ev-bg text-white min-h-screen font-sans flex flex-col selection:bg-orange-600 selection:text-white">
 
   <!-- Header -->
-  <header class="border-b border-slate-800 bg-slate-900 sticky top-0 z-50 px-4 py-3">
+  <header class="border-b border-ev bg-ev-surface sticky top-0 z-50 px-4 py-3.5 shadow-md">
     <div class="max-w-4xl mx-auto flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <span class="text-2xl">🚨</span>
-        <h1 class="text-xl font-black tracking-tight text-white">QuizBuzzer<span class="text-indigo-400">Live</span></h1>
+      <div class="flex items-center space-x-2.5">
+        <span class="w-3 h-6 bg-ev-orange rounded-sm inline-block"></span>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white uppercase">
+          Callum's <span class="text-ev-orange">Podcast Quiz Buzzer</span>
+        </h1>
       </div>
-      <div id="connectionStatus" class="flex items-center space-x-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+      <div id="connectionStatus" class="flex items-center space-x-2 text-xs font-semibold px-3 py-1 rounded-full bg-ev-surface-alt text-white border border-ev">
         <span id="statusIndicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span id="statusText">Ready (Choose Role)</span>
       </div>
     </div>
   </header>
 
-  <!-- Role Selector (Landing View) -->
+  <!-- Main View Area -->
   <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col justify-center">
     
+    <!-- Role Selector -->
     <div id="selectionScreen" class="space-y-6 max-w-md mx-auto w-full py-8">
       <div class="text-center space-y-2">
-        <h2 class="text-2xl font-bold tracking-tight text-white">Select Your Role</h2>
-        <p class="text-sm text-slate-400">Host a quiz session or join an existing room as a player</p>
+        <h2 class="text-2xl font-black uppercase tracking-tight text-white">Select Your Role</h2>
+        <p class="text-sm text-gray-300">Host the podcast quiz session or connect as a contestant</p>
       </div>
 
       <div class="grid grid-cols-1 gap-4">
         <!-- Host Card -->
-        <button id="btnChooseHost" class="flex flex-col items-start p-5 rounded-2xl bg-slate-900 border-2 border-slate-800 hover:border-indigo-500 transition text-left group cursor-pointer">
-          <div class="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl mb-3">
+        <button id="btnChooseHost" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
+          <div class="p-3 bg-ev-surface-alt text-ev-orange rounded-xl mb-3 border border-ev">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
           </div>
-          <span class="text-lg font-bold text-white">I am the Quiz Host (Admin)</span>
-          <span class="text-sm text-slate-400 mt-1">Generate a 6-digit room code, manage buzzers, upload custom audio, and record full MP3 sessions.</span>
+          <span class="text-lg font-bold text-white tracking-tight">I am the Quiz Host (Admin)</span>
+          <span class="text-sm text-gray-300 mt-1">Manage room code, unlock buzzers, assign custom MP3 sounds per team, and export full session recordings.</span>
         </button>
 
         <!-- Player Card -->
-        <button id="btnChoosePlayer" class="flex flex-col items-start p-5 rounded-2xl bg-slate-900 border-2 border-slate-800 hover:border-emerald-500 transition text-left group cursor-pointer">
-          <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl mb-3">
+        <button id="btnChoosePlayer" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
+          <div class="p-3 bg-ev-surface-alt text-ev-orange rounded-xl mb-3 border border-ev">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
           </div>
-          <span class="text-lg font-bold text-white">I am a Contestant (Player)</span>
-          <span class="text-sm text-slate-400 mt-1">Join with your name and a 6-digit code to buzz in on your mobile or computer.</span>
+          <span class="text-lg font-bold text-white tracking-tight">I am a Contestant (Player)</span>
+          <span class="text-sm text-gray-300 mt-1">Join with your team name and 6-digit room code to buzz in with tactile feedback.</span>
         </button>
       </div>
     </div>
@@ -74,20 +97,20 @@
     <div id="hostScreen" class="hidden space-y-6">
       
       <!-- Room Code Banner -->
-      <div class="bg-slate-900 border border-indigo-700/50 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xl">
+      <div class="bg-ev-surface border-l-4 border-ev-orange border-r border-t border-b border-ev rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xl">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Room Code</span>
-          <div class="flex items-center gap-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-ev-orange">Quiz Room Code</span>
+          <div class="flex items-center gap-3 mt-1">
             <span id="displayRoomCode" class="text-4xl font-black tracking-widest text-white font-mono">------</span>
-            <button id="btnCopyCode" class="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition" title="Copy Room Code">
+            <button id="btnCopyCode" class="p-2 bg-ev-surface-alt hover:bg-ev-orange text-white rounded-lg border border-ev transition cursor-pointer" title="Copy Room Code">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
             </button>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <div class="px-4 py-2 bg-slate-800 rounded-xl border border-slate-700 text-center">
-            <span class="text-xs text-slate-400 block font-medium">Contestants</span>
-            <span id="playerCount" class="text-2xl font-black text-emerald-400">0</span>
+          <div class="px-5 py-2.5 bg-ev-surface-alt rounded-xl border border-ev text-center">
+            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Connected Teams</span>
+            <span id="playerCount" class="text-2xl font-black text-white">0</span>
           </div>
         </div>
       </div>
@@ -96,94 +119,127 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         
         <!-- Quiz Control Card -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div class="bg-ev-surface border border-ev rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-md">
           <div>
-            <h3 class="font-bold text-white mb-1">Session & Buzzer State</h3>
-            <p class="text-xs text-slate-400">Lock, unlock, or start full session audio recording.</p>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Session Controls</h3>
+            <p class="text-xs text-gray-300">Lock, unlock, and record full quiz timecodes.</p>
           </div>
 
-          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+          <div class="bg-ev-bg p-3 rounded-xl border border-ev flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span id="recordingBadge" class="w-3 h-3 rounded-full bg-slate-600"></span>
-              <span id="recordingLabel" class="text-xs font-semibold text-slate-400">Session Idle</span>
+              <span id="recordingBadge" class="w-3 h-3 rounded-full bg-gray-600"></span>
+              <span id="recordingLabel" class="text-xs font-bold text-gray-300 uppercase tracking-wider">Session Idle</span>
             </div>
-            <span id="sessionTimer" class="font-mono text-sm font-bold text-slate-300">00:00.00</span>
+            <span id="sessionTimer" class="font-mono text-sm font-bold text-white">00:00.00</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnStartQuiz" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-xl text-white transition text-sm flex items-center justify-center gap-2">
+            <button id="btnStartQuiz" class="w-full py-2.5 px-3 bg-ev-orange hover:bg-orange-500 font-bold rounded-xl text-white transition text-sm flex items-center justify-center gap-2 cursor-pointer shadow">
               <span>▶ Start Quiz</span>
             </button>
-            <button id="btnStopQuiz" disabled class="w-full py-2.5 px-3 bg-red-900/40 text-slate-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2">
+            <button id="btnStopQuiz" disabled class="w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev">
               <span>⏹ Stop & Export</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
-            <button id="btnUnlockBuzzers" class="py-2 px-3 bg-indigo-600 hover:bg-indigo-500 font-semibold rounded-xl text-white transition text-xs">
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-ev">
+            <button id="btnUnlockBuzzers" class="py-2.5 px-3 bg-ev-surface-alt hover:border-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev cursor-pointer">
               🔓 Unlock Buzzers
             </button>
-            <button id="btnResetRound" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 font-semibold rounded-xl text-white transition text-xs border border-slate-700">
+            <button id="btnResetRound" class="py-2.5 px-3 bg-ev-surface-alt hover:bg-gray-800 font-bold rounded-xl text-white transition text-xs border border-ev cursor-pointer">
               🔄 Clear Queue
             </button>
           </div>
         </div>
 
-        <!-- Custom Audio Config -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <!-- Default Audio Config -->
+        <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-md">
           <div>
-            <h3 class="font-bold text-white mb-1">Buzzer Sound</h3>
-            <p class="text-xs text-slate-400">Choose a preset or upload your own custom MP3 sound.</p>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Fallback Buzzer Sound</h3>
+            <p class="text-xs text-gray-300">Plays when a team has no custom sound assigned.</p>
           </div>
 
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Preset Sounds</label>
-              <select id="presetSoundSelect" class="w-full bg-slate-950 border border-slate-800 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
-                <option value="bell">🛎️ Service Bell (Default)</option>
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Preset Sounds</label>
+              <select id="presetSoundSelect" class="w-full bg-ev-bg border border-ev text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-ev-orange">
+                <option value="bell">🛎️ Service Bell</option>
                 <option value="buzzer">📢 Game Show Horn</option>
                 <option value="arcade">⚡ Arcade Zap</option>
               </select>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Upload Custom MP3</label>
-              <input type="file" id="soundFileInput" accept="audio/mp3,audio/wav,audio/mpeg" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-950 rounded-xl border border-slate-800 p-1">
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Or Upload Custom Default MP3</label>
+              <input type="file" id="soundFileInput" accept="audio/mp3,audio/wav,audio/mpeg" class="block w-full text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-ev-orange file:text-white hover:file:bg-orange-500 cursor-pointer bg-ev-bg rounded-xl border border-ev p-1">
             </div>
 
-            <div class="flex items-center gap-2">
-              <button id="btnPreviewSound" class="text-xs px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 flex items-center gap-1">
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btnPreviewSound" class="text-xs px-3 py-1.5 bg-ev-surface-alt hover:bg-gray-800 text-white rounded-lg border border-ev flex items-center gap-1 font-semibold cursor-pointer">
                 <span>🔊 Test Audio</span>
               </button>
-              <span id="activeSoundName" class="text-xs text-slate-400 truncate">Using Service Bell</span>
+              <span id="activeSoundName" class="text-xs text-gray-300 truncate font-medium">Using Service Bell</span>
             </div>
           </div>
         </div>
 
       </div>
 
-      <!-- Live Buzzer Queue -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <!-- Team Custom Audio Assignment Manager -->
+      <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-lg">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-white text-base">Live Buzz Queue</h3>
-          <span class="text-xs font-medium text-slate-400">Ordered by millisecond timestamp</span>
+          <div>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Team Custom Audio Sounds</h3>
+            <p class="text-xs text-gray-300">Assign individual MP3 audio clips to specific team names.</p>
+          </div>
+          <span id="teamSoundCount" class="text-xs bg-ev-surface-alt text-ev-orange font-bold px-3 py-1 rounded-full border border-ev">0 Assigned</span>
+        </div>
+
+        <!-- Add Team Audio Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-ev-bg p-3 rounded-xl border border-ev">
+          <div class="sm:col-span-5">
+            <input type="text" id="inputCustomTeamName" placeholder="Exact Team Name (e.g. Brainiacs)" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ev-orange">
+          </div>
+          <div class="sm:col-span-5">
+            <input type="file" id="inputCustomTeamFile" accept="audio/mp3,audio/wav,audio/mpeg" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer">
+          </div>
+          <div class="sm:col-span-2">
+            <button id="btnAddTeamSound" class="w-full py-2 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition cursor-pointer">
+              + Assign
+            </button>
+          </div>
+        </div>
+
+        <!-- List of assigned team sounds -->
+        <div id="teamSoundList" class="space-y-2">
+          <div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-2 italic">
+            No team-specific sounds assigned. All teams will play the default fallback sound.
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Buzzer Queue -->
+      <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-3 shadow-lg">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Buzz Queue</h3>
+          <span class="text-xs font-semibold text-ev-orange">Ordered by millisecond timestamp</span>
         </div>
 
         <div id="buzzerQueueList" class="space-y-2 min-h-[140px] flex flex-col justify-center">
-          <div id="emptyQueueNotice" class="text-center text-slate-500 text-xs py-8">
+          <div id="emptyQueueNotice" class="text-center text-gray-400 text-xs py-8">
             No buzzes yet. Unlock buzzers to begin round!
           </div>
         </div>
       </div>
 
       <!-- Export / Download Section -->
-      <div id="exportCard" class="hidden bg-emerald-950/40 border border-emerald-700/60 rounded-2xl p-5 space-y-3">
+      <div id="exportCard" class="hidden bg-ev-surface border-2 border-ev-orange rounded-2xl p-5 space-y-3 shadow-xl">
         <div class="flex items-center justify-between">
           <div>
-            <h4 class="font-bold text-emerald-400 text-sm">Session Recording Ready</h4>
-            <p class="text-xs text-slate-400">All contestant buzzes stitched into final master audio track.</p>
+            <h4 class="font-black text-white text-base uppercase tracking-tight">Full Quiz MP3 Ready</h4>
+            <p class="text-xs text-gray-300">All contestant buzzes and team audio compiled on the session timeline.</p>
           </div>
-          <a id="btnDownloadMp3" href="#" download="quiz-session.mp3" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2">
+          <a id="btnDownloadMp3" href="#" download="callum-quiz-session.mp3" class="px-5 py-2.5 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow">
             <span>⬇ Download MP3</span>
           </a>
         </div>
@@ -196,21 +252,21 @@
     <div id="playerScreen" class="hidden max-w-md mx-auto w-full space-y-6">
       
       <!-- Join Form -->
-      <div id="playerJoinForm" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-        <h2 class="text-xl font-bold text-white text-center">Join Quiz Room</h2>
+      <div id="playerJoinForm" class="bg-ev-surface border border-ev rounded-2xl p-6 space-y-4 shadow-xl">
+        <h2 class="text-xl font-extrabold text-white text-center uppercase tracking-tight">Join Quiz Room</h2>
         
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Your Name / Team</label>
-          <input type="text" id="inputPlayerName" placeholder="e.g. Brainiacs" class="w-full bg-slate-950 border border-slate-800 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500">
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Your Team Name</label>
+          <input type="text" id="inputPlayerName" placeholder="e.g. Brainiacs" class="w-full bg-ev-bg border border-ev text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-ev-orange">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">6-Digit Room Code</label>
-          <input type="text" id="inputRoomCode" maxlength="6" placeholder="123456" class="w-full bg-slate-950 border border-slate-800 text-white rounded-xl px-4 py-3 text-xl font-mono text-center tracking-widest uppercase focus:outline-none focus:border-emerald-500">
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">6-Digit Room Code</label>
+          <input type="text" id="inputRoomCode" maxlength="6" placeholder="123456" class="w-full bg-ev-bg border border-ev text-white rounded-xl px-4 py-3 text-2xl font-mono text-center tracking-widest uppercase focus:outline-none focus:border-ev-orange">
         </div>
 
-        <button id="btnJoinRoom" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 font-bold text-white rounded-xl transition cursor-pointer">
-          Connect to Room
+        <button id="btnJoinRoom" class="w-full py-3.5 bg-ev-orange hover:bg-orange-500 font-extrabold text-white rounded-xl transition uppercase tracking-wider text-sm cursor-pointer shadow-lg">
+          Connect to Quiz
         </button>
       </div>
 
@@ -218,26 +274,36 @@
       <div id="playerBuzzerView" class="hidden flex flex-col items-center space-y-6">
         
         <div class="text-center">
-          <span class="text-xs uppercase tracking-widest text-slate-400">Room</span>
-          <h3 id="playerConnectedCode" class="font-mono text-2xl font-black text-indigo-400">------</h3>
-          <p id="playerBuzzerStatus" class="text-sm font-semibold text-yellow-400 mt-1">Waiting for host...</p>
+          <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Room Code</span>
+          <h3 id="playerConnectedCode" class="font-mono text-3xl font-black text-white">------</h3>
+          <p id="playerBuzzerStatus" class="text-sm font-bold text-ev-orange mt-1">Waiting for host...</p>
         </div>
 
-        <button id="mainBuzzerButton" disabled class="buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-slate-800 bg-red-700 shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-50 transition transform">
+        <button id="mainBuzzerButton" disabled class="buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-40 transition transform">
           <span class="text-4xl">🚨</span>
           <span id="buzzerLabelText" class="text-2xl font-black tracking-wider uppercase mt-2">LOCKED</span>
-          <span id="buzzerSubtext" class="text-xs text-red-200 mt-1 font-medium">Waiting for host</span>
+          <span id="buzzerSubtext" class="text-xs text-gray-400 mt-1 font-semibold uppercase">Waiting for host</span>
         </button>
 
-        <div id="playerFeedback" class="text-center font-bold text-base text-slate-300 min-h-[24px]"></div>
+        <div id="playerFeedback" class="text-center font-bold text-base text-white min-h-[28px]"></div>
       </div>
 
     </div>
 
   </main>
 
-  <!-- Complete Application Logic -->
   <script>
+    // WebRTC STUN Configuration for Cross-Device Connectivity
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
+
     const STATE = {
       role: null,
       peer: null,
@@ -248,8 +314,8 @@
       hasBuzzed: false,
       buzzQueue: [],
       audioContext: null,
-      activeAudioBuffer: null,
-      activeSoundName: 'Service Bell (Default)',
+      defaultAudioBuffer: null,
+      teamAudioBuffers: {},
       sessionActive: false,
       sessionStartTime: 0,
       sessionTimerInterval: null,
@@ -302,6 +368,15 @@
       source.start(0);
     }
 
+    function getBufferForTeam(teamName) {
+      if (!teamName) return STATE.defaultAudioBuffer;
+      const key = teamName.trim().toLowerCase();
+      if (STATE.teamAudioBuffers[key] && STATE.teamAudioBuffers[key].buffer) {
+        return STATE.teamAudioBuffers[key].buffer;
+      }
+      return STATE.defaultAudioBuffer;
+    }
+
     // Elements
     const selectionScreen = document.getElementById('selectionScreen');
     const hostScreen = document.getElementById('hostScreen');
@@ -330,6 +405,12 @@
     const btnDownloadMp3 = document.getElementById('btnDownloadMp3');
     const audioPlayback = document.getElementById('audioPlayback');
 
+    const inputCustomTeamName = document.getElementById('inputCustomTeamName');
+    const inputCustomTeamFile = document.getElementById('inputCustomTeamFile');
+    const btnAddTeamSound = document.getElementById('btnAddTeamSound');
+    const teamSoundList = document.getElementById('teamSoundList');
+    const teamSoundCount = document.getElementById('teamSoundCount');
+
     const playerJoinForm = document.getElementById('playerJoinForm');
     const playerBuzzerView = document.getElementById('playerBuzzerView');
     const inputPlayerName = document.getElementById('inputPlayerName');
@@ -354,11 +435,11 @@
       return `${minutes}:${seconds}.${hundredths}`;
     }
 
-    // Host setup
+    // --- HOST LOGIC ---
     btnChooseHost.addEventListener('click', () => {
       getAudioContext();
-      if (!STATE.activeAudioBuffer) {
-        STATE.activeAudioBuffer = generatePresetBuffer('bell');
+      if (!STATE.defaultAudioBuffer) {
+        STATE.defaultAudioBuffer = generatePresetBuffer('bell');
       }
 
       STATE.role = 'host';
@@ -372,10 +453,13 @@
 
     function initHostPeer() {
       statusText.textContent = 'Connecting room...';
-      const peerId = 'quizbuzzer-' + STATE.roomCode;
+      statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+
+      const peerId = 'qb-' + STATE.roomCode;
 
       try {
-        STATE.peer = new Peer(peerId);
+        if (STATE.peer) STATE.peer.destroy();
+        STATE.peer = new Peer(peerId, PEER_CONFIG);
 
         STATE.peer.on('open', () => {
           statusText.textContent = 'Live (Room Ready)';
@@ -406,8 +490,11 @@
             displayRoomCode.textContent = STATE.roomCode;
             initHostPeer();
           } else {
-            statusText.textContent = 'Connection Error';
+            statusText.textContent = 'Reconnecting...';
             statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+            setTimeout(() => {
+              if (STATE.peer && STATE.peer.disconnected) STATE.peer.reconnect();
+            }, 3000);
           }
         });
       } catch (e) {
@@ -432,22 +519,25 @@
 
         const now = Date.now();
         const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
+        const teamName = data.playerName || 'Anonymous';
 
-        playAudioBuffer(STATE.activeAudioBuffer);
+        const soundToPlay = getBufferForTeam(teamName);
+        playAudioBuffer(soundToPlay);
 
         const rank = STATE.buzzQueue.length + 1;
         const buzzRecord = {
-          name: data.playerName || 'Anonymous',
+          name: teamName,
           timestamp: now,
           offsetMs: offset,
-          rank: rank
+          rank: rank,
+          hasCustomAudio: !!(STATE.teamAudioBuffers[teamName.trim().toLowerCase()])
         };
         STATE.buzzQueue.push(buzzRecord);
 
         if (STATE.sessionActive) {
           STATE.sessionEvents.push({
             offsetSec: offset / 1000,
-            buffer: STATE.activeAudioBuffer
+            buffer: soundToPlay
           });
         }
 
@@ -458,7 +548,7 @@
 
     function renderQueue() {
       if (STATE.buzzQueue.length === 0) {
-        buzzerQueueList.innerHTML = '<div id="emptyQueueNotice" class="text-center text-slate-500 text-xs py-8">No buzzes yet. Unlock buzzers to begin round!</div>';
+        buzzerQueueList.innerHTML = '<div id="emptyQueueNotice" class="text-center text-gray-400 text-xs py-8">No buzzes yet. Unlock buzzers to begin round!</div>';
         return;
       }
 
@@ -466,28 +556,32 @@
       STATE.buzzQueue.forEach((item, index) => {
         const isFirst = index === 0;
         const row = document.createElement('div');
-        row.className = `flex items-center justify-between p-3 rounded-xl border transition ${
+        row.className = `flex items-center justify-between p-3.5 rounded-xl border transition ${
           isFirst
-            ? 'bg-emerald-950/60 border-emerald-500/80 shadow-lg'
-            : 'bg-slate-950 border-slate-800'
+            ? 'bg-ev-surface-alt border-ev-orange shadow-lg'
+            : 'bg-ev-bg border-ev'
         }`;
 
         row.innerHTML = `
           <div class="flex items-center space-x-3">
             <span class="w-7 h-7 flex items-center justify-center rounded-full font-black text-xs ${
-              isFirst ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+              isFirst ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-300'
             }">${item.rank}</span>
-            <span class="font-bold text-sm ${isFirst ? 'text-emerald-300 text-base' : 'text-white'}">${item.name}</span>
+            <div>
+              <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${item.name}</span>
+              ${item.hasCustomAudio ? '<span class="ml-2 text-xs text-white bg-ev-surface-alt px-2 py-0.5 rounded border border-ev font-semibold">Custom MP3</span>' : ''}
+            </div>
           </div>
-          <span class="font-mono text-xs text-slate-400">+${(item.offsetMs / 1000).toFixed(2)}s</span>
+          <span class="font-mono text-xs text-gray-300 font-bold">+${(item.offsetMs / 1000).toFixed(2)}s</span>
         `;
         buzzerQueueList.appendChild(row);
       });
     }
 
+    // Host Controls
     btnUnlockBuzzers.addEventListener('click', () => {
       STATE.isUnlocked = true;
-      btnUnlockBuzzers.className = 'py-2 px-3 bg-emerald-600 hover:bg-emerald-500 font-semibold rounded-xl text-white transition text-xs';
+      btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev-orange cursor-pointer';
       btnUnlockBuzzers.innerHTML = '✅ Buzzers Unlocked';
       broadcast({ type: 'UNLOCK' });
     });
@@ -495,7 +589,7 @@
     btnResetRound.addEventListener('click', () => {
       STATE.isUnlocked = false;
       STATE.buzzQueue = [];
-      btnUnlockBuzzers.className = 'py-2 px-3 bg-indigo-600 hover:bg-indigo-500 font-semibold rounded-xl text-white transition text-xs';
+      btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-surface-alt hover:border-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev cursor-pointer';
       btnUnlockBuzzers.innerHTML = '🔓 Unlock Buzzers';
       renderQueue();
       broadcast({ type: 'LOCK' });
@@ -509,14 +603,14 @@
       exportCard.classList.add('hidden');
 
       btnStartQuiz.disabled = true;
-      btnStartQuiz.classList.add('opacity-50', 'cursor-not-allowed');
+      btnStartQuiz.classList.add('opacity-40', 'cursor-not-allowed');
 
       btnStopQuiz.disabled = false;
       btnStopQuiz.className = 'w-full py-2.5 px-3 bg-red-600 hover:bg-red-500 font-bold rounded-xl transition text-sm cursor-pointer flex items-center justify-center gap-2 text-white';
 
       recordingBadge.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
       recordingLabel.textContent = 'Recording Active';
-      recordingLabel.className = 'text-xs font-semibold text-red-400';
+      recordingLabel.className = 'text-xs font-bold text-red-400 uppercase tracking-wider';
 
       STATE.sessionTimerInterval = setInterval(() => {
         const elapsed = Date.now() - STATE.sessionStartTime;
@@ -531,19 +625,19 @@
       const totalDurationSec = (Date.now() - STATE.sessionStartTime) / 1000;
 
       btnStartQuiz.disabled = false;
-      btnStartQuiz.classList.remove('opacity-50', 'cursor-not-allowed');
+      btnStartQuiz.classList.remove('opacity-40', 'cursor-not-allowed');
 
       btnStopQuiz.disabled = true;
-      btnStopQuiz.className = 'w-full py-2.5 px-3 bg-red-900/40 text-slate-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2';
+      btnStopQuiz.className = 'w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev';
 
-      recordingBadge.className = 'w-3 h-3 rounded-full bg-slate-600';
+      recordingBadge.className = 'w-3 h-3 rounded-full bg-gray-600';
       recordingLabel.textContent = 'Rendering MP3...';
 
       await compileAndExportSessionMp3(totalDurationSec);
     });
 
     presetSoundSelect.addEventListener('change', (e) => {
-      STATE.activeAudioBuffer = generatePresetBuffer(e.target.value);
+      STATE.defaultAudioBuffer = generatePresetBuffer(e.target.value);
       STATE.activeSoundName = e.target.options[e.target.selectedIndex].text;
       activeSoundNameSpan.textContent = STATE.activeSoundName;
     });
@@ -556,20 +650,85 @@
       const ctx = getAudioContext();
       try {
         const decoded = await ctx.decodeAudioData(arrayBuffer);
-        STATE.activeAudioBuffer = decoded;
+        STATE.defaultAudioBuffer = decoded;
         STATE.activeSoundName = file.name;
         activeSoundNameSpan.textContent = `Custom: ${file.name}`;
       } catch (err) {
-        alert('Could not decode audio file. Please use a standard MP3 or WAV file.');
+        alert('Could not decode audio file. Please supply a valid MP3 or WAV file.');
       }
     });
 
     btnPreviewSound.addEventListener('click', () => {
-      if (!STATE.activeAudioBuffer) {
-        STATE.activeAudioBuffer = generatePresetBuffer(presetSoundSelect.value);
+      if (!STATE.defaultAudioBuffer) {
+        STATE.defaultAudioBuffer = generatePresetBuffer(presetSoundSelect.value);
       }
-      playAudioBuffer(STATE.activeAudioBuffer);
+      playAudioBuffer(STATE.defaultAudioBuffer);
     });
+
+    btnAddTeamSound.addEventListener('click', async () => {
+      const teamName = inputCustomTeamName.value.trim();
+      const file = inputCustomTeamFile.files[0];
+
+      if (!teamName) return alert('Enter a team name first.');
+      if (!file) return alert('Select an MP3 or WAV file for this team.');
+
+      const ctx = getAudioContext();
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuffer);
+        const key = teamName.toLowerCase();
+
+        STATE.teamAudioBuffers[key] = {
+          name: teamName,
+          fileName: file.name,
+          buffer: decoded
+        };
+
+        inputCustomTeamName.value = '';
+        inputCustomTeamFile.value = '';
+        renderTeamAudioList();
+      } catch (err) {
+        alert('Error decoding audio. Please use standard MP3 or WAV.');
+      }
+    });
+
+    function renderTeamAudioList() {
+      const keys = Object.keys(STATE.teamAudioBuffers);
+      teamSoundCount.textContent = `${keys.length} Assigned`;
+
+      if (keys.length === 0) {
+        teamSoundList.innerHTML = '<div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-2 italic">No team-specific sounds assigned. All teams will play the default fallback sound.</div>';
+        return;
+      }
+
+      teamSoundList.innerHTML = '';
+      keys.forEach(k => {
+        const entry = STATE.teamAudioBuffers[k];
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-bg border border-ev text-xs';
+        row.innerHTML = `
+          <div class="flex items-center space-x-2">
+            <span class="font-bold text-white">${entry.name}</span>
+            <span class="text-gray-400">(${entry.fileName})</span>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button class="btn-test-team text-white hover:text-ev-orange font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev">Test</button>
+            <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev">Remove</button>
+          </div>
+        `;
+
+        row.querySelector('.btn-test-team').addEventListener('click', () => {
+          playAudioBuffer(entry.buffer);
+        });
+
+        row.querySelector('.btn-delete-team').addEventListener('click', () => {
+          delete STATE.teamAudioBuffers[k];
+          renderTeamAudioList();
+        });
+
+        teamSoundList.appendChild(row);
+      });
+    }
 
     btnCopyCode.addEventListener('click', () => {
       navigator.clipboard.writeText(STATE.roomCode);
@@ -625,10 +784,10 @@
       exportCard.classList.remove('hidden');
       audioPlayback.src = audioUrl;
       btnDownloadMp3.href = audioUrl;
-      btnDownloadMp3.download = `quiz-session-${STATE.roomCode}.mp3`;
+      btnDownloadMp3.download = `callum-quiz-session-${STATE.roomCode}.mp3`;
     }
 
-    // Player setup
+    // --- PLAYER LOGIC ---
     btnChoosePlayer.addEventListener('click', () => {
       STATE.role = 'player';
       selectionScreen.classList.add('hidden');
@@ -639,18 +798,22 @@
       const name = inputPlayerName.value.trim();
       const code = inputRoomCode.value.trim();
 
-      if (!name) return alert('Please enter your name');
+      if (!name) return alert('Please enter your team name');
       if (code.length !== 6) return alert('Please enter a 6-digit room code');
 
       statusText.textContent = 'Connecting...';
-      STATE.peer = new Peer();
+      statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+
+      if (STATE.peer) STATE.peer.destroy();
+      STATE.peer = new Peer(PEER_CONFIG);
 
       STATE.peer.on('open', () => {
-        const targetHostId = 'quizbuzzer-' + code;
-        STATE.hostConn = STATE.peer.connect(targetHostId);
+        const targetHostId = 'qb-' + code;
+        STATE.hostConn = STATE.peer.connect(targetHostId, { reliable: true });
 
         STATE.hostConn.on('open', () => {
           statusText.textContent = `Connected (${code})`;
+          statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
           playerConnectedCode.textContent = code;
           playerJoinForm.classList.add('hidden');
           playerBuzzerView.classList.remove('hidden');
@@ -661,14 +824,15 @@
         });
 
         STATE.hostConn.on('close', () => {
-          alert('Host disconnected.');
+          alert('Host closed the room.');
           location.reload();
         });
       });
 
       STATE.peer.on('error', (err) => {
-        alert('Could not connect. Confirm the 6-digit room code with the host.');
+        alert('Could not find host. Check the 6-digit code and ensure the Host tab is open.');
         statusText.textContent = 'Connection failed';
+        statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
       });
     });
 
@@ -680,10 +844,10 @@
       } else if (data.type === 'BUZZ_CONFIRMED') {
         if (data.rank === 1) {
           playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
-          playerFeedback.className = 'text-center font-black text-xl text-emerald-400 animate-bounce min-h-[24px]';
+          playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
         } else {
           playerFeedback.textContent = `Position #${data.rank} in queue`;
-          playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[24px]';
+          playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
         }
       }
     }
@@ -693,12 +857,12 @@
       STATE.hasBuzzed = false;
 
       mainBuzzerButton.disabled = false;
-      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-emerald-400 bg-red-600 shadow-2xl flex flex-col items-center justify-center text-white cursor-pointer opacity-100 transition transform';
+      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev-orange bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-pointer opacity-100 transition transform';
 
       buzzerLabelText.textContent = 'BUZZ!';
       buzzerSubtext.textContent = 'TAP NOW';
       playerBuzzerStatus.textContent = 'Buzzer active! Press to answer!';
-      playerBuzzerStatus.className = 'text-sm font-semibold text-emerald-400 mt-1';
+      playerBuzzerStatus.className = 'text-sm font-bold text-ev-orange mt-1';
       playerFeedback.textContent = '';
     }
 
@@ -706,12 +870,12 @@
       STATE.isUnlocked = false;
 
       mainBuzzerButton.disabled = true;
-      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-slate-800 bg-red-700 shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-50 transition transform';
+      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-40 transition transform';
 
       buzzerLabelText.textContent = 'LOCKED';
-      buzzerSubtext.textContent = 'Waiting for host...';
+      buzzerSubtext.textContent = 'Waiting for host';
       playerBuzzerStatus.textContent = 'Waiting for host to unlock next question...';
-      playerBuzzerStatus.className = 'text-sm font-semibold text-yellow-400 mt-1';
+      playerBuzzerStatus.className = 'text-sm font-bold text-gray-400 mt-1';
     }
 
     mainBuzzerButton.addEventListener('pointerdown', (e) => {
@@ -719,7 +883,7 @@
 
       STATE.hasBuzzed = true;
       mainBuzzerButton.disabled = true;
-      mainBuzzerButton.classList.add('opacity-60');
+      mainBuzzerButton.classList.add('opacity-50');
 
       if (navigator.vibrate) navigator.vibrate(80);
 
