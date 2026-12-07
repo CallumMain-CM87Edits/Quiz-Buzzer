@@ -37,8 +37,8 @@
     .buzzer-btn:active { transform: scale(0.96); }
   </style>
 
-  <!-- Official Pusher JS Client -->
-  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+  <!-- Ably Realtime Client (Full browser-to-browser support with no auth backend required) -->
+  <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
   <!-- lamejs for browser-side MP3 encoding -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
@@ -279,15 +279,14 @@
 
   <script>
     // ==========================================
-    // PUSHER CONFIGURATION (Free Tier)
-    // Replace these 2 values with your Pusher App Keys
+    // ABLY CONFIGURATION (100% Client-to-Client WebSocket Relay)
+    // Free forever tier, no backend server needed
     // ==========================================
-    const PUSHER_KEY = '048c87b9e1a26ffbfdc9';
-    const PUSHER_CLUSTER = 'eu';
+    const ABLY_API_KEY = 'qo0tHg.NzSmYg:pZihPrxpiMI2j4Af6gFhy6QhYeMHzs3NBQuRbC6DZmg';
 
     const STATE = {
       role: null,
-      pusher: null,
+      client: null,
       channel: null,
       roomCode: '',
       connectedTeams: new Set(),
@@ -419,8 +418,8 @@
 
     // --- HOST LOGIC ---
     btnChooseHost.addEventListener('click', () => {
-      if (PUSHER_KEY === 'PASTE_YOUR_PUSHER_KEY_HERE') {
-        alert('Please paste your free Pusher App Key into index.html first.');
+      if (ABLY_API_KEY === 'PASTE_YOUR_ABLY_KEY_HERE') {
+        alert('Please paste your free Ably API Key into index.html first.');
         return;
       }
 
@@ -435,43 +434,38 @@
 
       STATE.roomCode = generate6DigitCode();
       displayRoomCode.textContent = STATE.roomCode;
-      initHostPusher();
+      initHostAbly();
     });
 
-    function initHostPusher() {
+    function initHostAbly() {
       statusText.textContent = 'Connecting...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      STATE.pusher = new Pusher(PUSHER_KEY, {
-        cluster: PUSHER_CLUSTER,
-        forceTLS: true
-      });
+      STATE.client = new Ably.Realtime(ABLY_API_KEY);
+      STATE.channel = STATE.client.channels.get('quiz-' + STATE.roomCode);
 
-      const channelName = 'quiz-room-' + STATE.roomCode;
-      STATE.channel = STATE.pusher.subscribe(channelName);
-
-      STATE.channel.bind('pusher:subscription_succeeded', () => {
+      STATE.client.connection.on('connected', () => {
         statusText.textContent = 'Live (Room Ready)';
         statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
       });
 
-      // Player join notification
-      STATE.channel.bind('client-player-joined', (data) => {
-        if (data && data.name) {
-          STATE.connectedTeams.add(data.name);
+      // Presence: track connected teams
+      STATE.channel.presence.subscribe('enter', (member) => {
+        if (member.data && member.data.name) {
+          STATE.connectedTeams.add(member.data.name);
           playerCount.textContent = STATE.connectedTeams.size;
-          // Reply with current lock state
-          STATE.channel.trigger('client-state-update', { isUnlocked: STATE.isUnlocked });
+          // Send current lock state to newcomer
+          STATE.channel.publish('lock-state', { isUnlocked: STATE.isUnlocked });
         }
       });
 
-      // Player buzz event
-      STATE.channel.bind('client-player-buzz', (data) => {
+      // Listen for team buzzes
+      STATE.channel.subscribe('team-buzz', (msg) => {
         if (!STATE.isUnlocked) return;
 
         const now = Date.now();
         const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
-        const teamName = data.name || 'Anonymous';
+        const teamName = msg.data.name || 'Anonymous';
 
         const soundToPlay = getBufferForTeam(teamName);
         playAudioBuffer(soundToPlay);
@@ -495,8 +489,8 @@
 
         renderQueue();
 
-        // Broadcast confirmation
-        STATE.channel.trigger('client-buzz-result', {
+        // Broadcast individual ranking to contestants
+        STATE.channel.publish('buzz-result', {
           teamName: teamName,
           rank: rank
         });
@@ -535,16 +529,17 @@
       });
     }
 
-    // Host Controls
+    // Host Controls: Unlock Buzzers
     btnUnlockBuzzers.addEventListener('click', () => {
       STATE.isUnlocked = true;
       btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev-orange cursor-pointer';
       btnUnlockBuzzers.innerHTML = '✅ Buzzers Unlocked';
       if (STATE.channel) {
-        STATE.channel.trigger('client-lock-state', { isUnlocked: true });
+        STATE.channel.publish('lock-state', { isUnlocked: true });
       }
     });
 
+    // Host Controls: Reset Round
     btnResetRound.addEventListener('click', () => {
       STATE.isUnlocked = false;
       STATE.buzzQueue = [];
@@ -552,7 +547,7 @@
       btnUnlockBuzzers.innerHTML = '🔓 Unlock Buzzers';
       renderQueue();
       if (STATE.channel) {
-        STATE.channel.trigger('client-lock-state', { isUnlocked: false });
+        STATE.channel.publish('lock-state', { isUnlocked: false });
       }
     });
 
@@ -756,8 +751,8 @@
     });
 
     btnJoinRoom.addEventListener('click', () => {
-      if (PUSHER_KEY === 'PASTE_YOUR_PUSHER_KEY_HERE') {
-        alert('Host app has not set up their Pusher Key in index.html.');
+      if (ABLY_API_KEY === 'PASTE_YOUR_ABLY_KEY_HERE') {
+        alert('Host app has not set up their Ably Key in index.html.');
         return;
       }
 
@@ -773,15 +768,10 @@
       joinStatusHelp.textContent = 'Connecting via WebSocket...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      STATE.pusher = new Pusher(PUSHER_KEY, {
-        cluster: PUSHER_CLUSTER,
-        forceTLS: true
-      });
+      STATE.client = new Ably.Realtime(ABLY_API_KEY);
+      STATE.channel = STATE.client.channels.get('quiz-' + code);
 
-      const channelName = 'quiz-room-' + code;
-      STATE.channel = STATE.pusher.subscribe(channelName);
-
-      STATE.channel.bind('pusher:subscription_succeeded', () => {
+      STATE.client.connection.on('connected', () => {
         statusText.textContent = `Connected (${code})`;
         statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
         playerConnectedCode.textContent = code;
@@ -789,34 +779,26 @@
         playerBuzzerView.classList.remove('hidden');
 
         // Announce team presence to host
-        STATE.channel.trigger('client-player-joined', { name: name });
+        STATE.channel.presence.enter({ name: name });
       });
 
-      STATE.channel.bind('pusher:subscription_error', () => {
-        btnJoinRoom.disabled = false;
-        btnJoinRoom.classList.remove('opacity-50');
-        joinStatusHelp.textContent = 'Could not connect. Verify room code.';
-        statusText.textContent = 'Failed';
-        statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-      });
-
-      // Listen for lock/unlock from host
-      STATE.channel.bind('client-lock-state', (data) => {
-        if (data.isUnlocked) {
+      // Listen for lock/unlock state from host
+      STATE.channel.subscribe('lock-state', (msg) => {
+        if (msg.data.isUnlocked) {
           unlockPlayerBuzzer();
         } else {
           lockPlayerBuzzer();
         }
       });
 
-      // Listen for buzz queue response
-      STATE.channel.bind('client-buzz-result', (data) => {
-        if (data && data.teamName === name) {
-          if (data.rank === 1) {
+      // Listen for individual buzz result
+      STATE.channel.subscribe('buzz-result', (msg) => {
+        if (msg.data && msg.data.teamName === name) {
+          if (msg.data.rank === 1) {
             playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
             playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
           } else {
-            playerFeedback.textContent = `Position #${data.rank} in queue`;
+            playerFeedback.textContent = `Position #${msg.data.rank} in queue`;
             playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
           }
         }
@@ -859,7 +841,7 @@
       if (navigator.vibrate) navigator.vibrate(80);
 
       if (STATE.channel) {
-        STATE.channel.trigger('client-player-buzz', {
+        STATE.channel.publish('team-buzz', {
           name: inputPlayerName.value.trim()
         });
       }
