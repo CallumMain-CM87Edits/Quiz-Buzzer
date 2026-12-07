@@ -36,9 +36,6 @@
     .border-ev-orange { border-color: var(--ev-orange); }
     .buzzer-btn:active { transform: scale(0.96); }
   </style>
-
-  <!-- lamejs for browser-side MP3 encoding -->
-  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
 <body class="bg-ev-bg text-white min-h-screen font-sans flex flex-col selection:bg-orange-600 selection:text-white">
 
@@ -74,7 +71,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
           </div>
           <span class="text-lg font-bold text-white tracking-tight">I am the Quiz Host (Admin)</span>
-          <span class="text-sm text-gray-300 mt-1">Manage room code, unlock buzzers, assign custom MP3 sounds per team, and export full session recordings.</span>
+          <span class="text-sm text-gray-300 mt-1">Manage room code, unlock buzzers, assign custom sounds per team, and export full session recordings.</span>
         </button>
 
         <button id="btnChoosePlayer" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
@@ -160,8 +157,8 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Or Upload Custom Default MP3</label>
-              <input type="file" id="soundFileInput" accept="audio/mp3,audio/wav,audio/mpeg" class="block w-full text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-ev-orange file:text-white hover:file:bg-orange-500 cursor-pointer bg-ev-bg rounded-xl border border-ev p-1">
+              <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Or Upload Custom Default Audio</label>
+              <input type="file" id="soundFileInput" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-ev-orange file:text-white hover:file:bg-orange-500 cursor-pointer bg-ev-bg rounded-xl border border-ev p-1">
             </div>
 
             <div class="flex items-center gap-2 pt-1">
@@ -179,7 +176,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Team Custom Audio Sounds</h3>
-            <p class="text-xs text-gray-300">Assign individual MP3 audio clips to specific team names.</p>
+            <p class="text-xs text-gray-300">Assign individual sound clips to specific team names.</p>
           </div>
           <span id="teamSoundCount" class="text-xs bg-ev-surface-alt text-ev-orange font-bold px-3 py-1 rounded-full border border-ev">0 Assigned</span>
         </div>
@@ -189,7 +186,7 @@
             <input type="text" id="inputCustomTeamName" placeholder="Exact Team Name (e.g. Brainiacs)" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ev-orange">
           </div>
           <div class="sm:col-span-5">
-            <input type="file" id="inputCustomTeamFile" accept="audio/mp3,audio/wav,audio/mpeg" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer">
+            <input type="file" id="inputCustomTeamFile" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer">
           </div>
           <div class="sm:col-span-2">
             <button id="btnAddTeamSound" class="w-full py-2 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition cursor-pointer">
@@ -223,11 +220,11 @@
       <div id="exportCard" class="hidden bg-ev-surface border-2 border-ev-orange rounded-2xl p-5 space-y-3 shadow-xl">
         <div class="flex items-center justify-between">
           <div>
-            <h4 class="font-black text-white text-base uppercase tracking-tight">Full Quiz MP3 Ready</h4>
-            <p class="text-xs text-gray-300">All contestant buzzes and team audio compiled on the session timeline.</p>
+            <h4 class="font-black text-white text-base uppercase tracking-tight">Full Quiz Recording Ready</h4>
+            <p class="text-xs text-gray-300">All contestant buzzes compiled with accurate session timing (WAV format).</p>
           </div>
-          <a id="btnDownloadMp3" href="#" download="callum-quiz-session.mp3" class="px-5 py-2.5 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow">
-            <span>⬇ Download MP3</span>
+          <a id="btnDownloadAudio" href="#" download="callum-quiz-session.wav" class="px-5 py-2.5 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow">
+            <span>⬇ Download WAV</span>
           </a>
         </div>
         <audio id="audioPlayback" controls class="w-full mt-2"></audio>
@@ -276,7 +273,7 @@
   </main>
 
   <script>
-    // Configured directly with your live Cloudflare Worker
+    // Live Cloudflare Worker Relay URL
     const WORKER_HOST = 'quiz-buzzer-relay.callun-main.workers.dev';
 
     const STATE = {
@@ -351,6 +348,40 @@
       return STATE.defaultAudioBuffer;
     }
 
+    // Pure TypedArray WAV Encoder (No eval, completely CSP safe)
+    function audioBufferToWavBlob(buffer) {
+      const numOfChan = buffer.numberOfChannels;
+      const length = buffer.length * numOfChan * 2 + 44;
+      const out = new DataView(new ArrayBuffer(length));
+      let pos = 0;
+
+      function setUint16(data) { out.setUint16(pos, data, true); pos += 2; }
+      function setUint32(data) { out.setUint32(pos, data, true); pos += 4; }
+
+      setUint32(0x46464952); // "RIFF"
+      setUint32(length - 8);
+      setUint32(0x45564157); // "WAVE"
+      setUint32(0x20746d66); // "fmt "
+      setUint32(16);
+      setUint16(1);          // Linear PCM
+      setUint16(numOfChan);
+      setUint32(buffer.sampleRate);
+      setUint32(buffer.sampleRate * 2 * numOfChan);
+      setUint16(numOfChan * 2);
+      setUint16(16);         // 16-bit
+      setUint32(0x61746164); // "data"
+      setUint32(length - pos - 4);
+
+      for (let i = 0; i < buffer.length; i++) {
+        for (let chan = 0; chan < numOfChan; chan++) {
+          let s = Math.max(-1, Math.min(1, buffer.getChannelData(chan)[i]));
+          out.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          pos += 2;
+        }
+      }
+      return new Blob([out.buffer], { type: 'audio/wav' });
+    }
+
     // Elements
     const selectionScreen = document.getElementById('selectionScreen');
     const hostScreen = document.getElementById('hostScreen');
@@ -376,7 +407,7 @@
     const recordingBadge = document.getElementById('recordingBadge');
     const recordingLabel = document.getElementById('recordingLabel');
     const exportCard = document.getElementById('exportCard');
-    const btnDownloadMp3 = document.getElementById('btnDownloadMp3');
+    const btnDownloadAudio = document.getElementById('btnDownloadAudio');
     const audioPlayback = document.getElementById('audioPlayback');
 
     const inputCustomTeamName = document.getElementById('inputCustomTeamName');
@@ -537,7 +568,7 @@
             }">${item.rank}</span>
             <div>
               <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${item.name}</span>
-              ${item.hasCustomAudio ? '<span class="ml-2 text-xs text-white bg-ev-surface-alt px-2 py-0.5 rounded border border-ev font-semibold">Custom MP3</span>' : ''}
+              ${item.hasCustomAudio ? '<span class="ml-2 text-xs text-white bg-ev-surface-alt px-2 py-0.5 rounded border border-ev font-semibold">Custom Audio</span>' : ''}
             </div>
           </div>
           <span class="font-mono text-xs text-gray-300 font-bold">+${(item.offsetMs / 1000).toFixed(2)}s</span>
@@ -598,9 +629,9 @@
       btnStopQuiz.className = 'w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev';
 
       recordingBadge.className = 'w-3 h-3 rounded-full bg-gray-600';
-      recordingLabel.textContent = 'Rendering MP3...';
+      recordingLabel.textContent = 'Rendering Audio...';
 
-      await compileAndExportSessionMp3(totalDurationSec);
+      await compileAndExportSessionWav(totalDurationSec);
     });
 
     presetSoundSelect.addEventListener('change', (e) => {
@@ -637,7 +668,7 @@
       const file = inputCustomTeamFile.files[0];
 
       if (!teamName) return alert('Enter a team name.');
-      if (!file) return alert('Select an MP3 file.');
+      if (!file) return alert('Select an audio file.');
 
       const ctx = getAudioContext();
       try {
@@ -705,13 +736,7 @@
       }, 1500);
     });
 
-    async function compileAndExportSessionMp3(durationSec) {
-      if (typeof lamejs === 'undefined') {
-        alert('MP3 encoder failed to load.');
-        recordingLabel.textContent = 'Export failed';
-        return;
-      }
-
+    async function compileAndExportSessionWav(durationSec) {
       const sampleRate = 44100;
       const renderLength = Math.max(Math.ceil(durationSec * sampleRate), sampleRate);
       const offlineCtx = new OfflineAudioContext(1, renderLength, sampleRate);
@@ -724,34 +749,14 @@
       });
 
       const renderedBuffer = await offlineCtx.startRendering();
-      const channelData = renderedBuffer.getChannelData(0);
-
-      const pcm16 = new Int16Array(channelData.length);
-      for (let i = 0; i < channelData.length; i++) {
-        let s = Math.max(-1, Math.min(1, channelData[i]));
-        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-      }
-
-      const mp3encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
-      const mp3Data = [];
-      const sampleBlockSize = 1152;
-
-      for (let i = 0; i < pcm16.length; i += sampleBlockSize) {
-        const chunk = pcm16.subarray(i, i + sampleBlockSize);
-        const mp3buf = mp3encoder.encodeBuffer(chunk);
-        if (mp3buf.length > 0) mp3Data.push(mp3buf);
-      }
-      const endBuf = mp3encoder.flush();
-      if (endBuf.length > 0) mp3Data.push(endBuf);
-
-      const blob = new Blob(mp3Data, { type: 'audio/mp3' });
-      const audioUrl = URL.createObjectURL(blob);
+      const wavBlob = audioBufferToWavBlob(renderedBuffer);
+      const audioUrl = URL.createObjectURL(wavBlob);
 
       recordingLabel.textContent = 'Session Complete';
       exportCard.classList.remove('hidden');
       audioPlayback.src = audioUrl;
-      btnDownloadMp3.href = audioUrl;
-      btnDownloadMp3.download = `callum-quiz-session-${STATE.roomCode}.mp3`;
+      btnDownloadAudio.href = audioUrl;
+      btnDownloadAudio.download = `callum-quiz-session-${STATE.roomCode}.wav`;
     }
 
     // --- PLAYER LOGIC ---
@@ -830,3 +835,58 @@
         }
       } else if (msg.type === 'BUZZ_RESULT') {
         if (msg.teamName === myTeamName) {
+          if (msg.rank === 1) {
+            playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
+            playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
+          } else {
+            playerFeedback.textContent = `Position #${msg.rank} in queue`;
+            playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
+          }
+        }
+      }
+    }
+
+    function unlockPlayerBuzzer() {
+      STATE.isUnlocked = true;
+      STATE.hasBuzzed = false;
+
+      mainBuzzerButton.disabled = false;
+      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev-orange bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-pointer opacity-100 transition transform';
+
+      buzzerLabelText.textContent = 'BUZZ!';
+      buzzerSubtext.textContent = 'TAP NOW';
+      playerBuzzerStatus.textContent = 'Buzzer active! Press to answer!';
+      playerBuzzerStatus.className = 'text-sm font-bold text-ev-orange mt-1';
+      playerFeedback.textContent = '';
+    }
+
+    function lockPlayerBuzzer() {
+      STATE.isUnlocked = false;
+
+      mainBuzzerButton.disabled = true;
+      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-40 transition transform';
+
+      buzzerLabelText.textContent = 'LOCKED';
+      buzzerSubtext.textContent = 'Waiting for host';
+      playerBuzzerStatus.textContent = 'Waiting for host to unlock next question...';
+      playerBuzzerStatus.className = 'text-sm font-bold text-gray-400 mt-1';
+    }
+
+    mainBuzzerButton.addEventListener('pointerdown', () => {
+      if (!STATE.isUnlocked || STATE.hasBuzzed) return;
+
+      STATE.hasBuzzed = true;
+      mainBuzzerButton.disabled = true;
+      mainBuzzerButton.classList.add('opacity-50');
+
+      if (navigator.vibrate) navigator.vibrate(80);
+
+      sendWs('BUZZ', {
+        name: inputPlayerName.value.trim()
+      });
+
+      playerFeedback.textContent = 'Buzz sent! Checking queue...';
+    });
+  </script>
+</body>
+</html>
