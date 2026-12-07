@@ -273,7 +273,6 @@
   </main>
 
   <script>
-    // Live Cloudflare Worker Relay URL
     const WORKER_HOST = 'quiz-buzzer-relay.callun-main.workers.dev';
 
     const STATE = {
@@ -290,7 +289,8 @@
       sessionActive: false,
       sessionStartTime: 0,
       sessionTimerInterval: null,
-      sessionEvents: []
+      sessionEvents: [],
+      pingInterval: null
     };
 
     function getAudioContext() {
@@ -348,7 +348,7 @@
       return STATE.defaultAudioBuffer;
     }
 
-    // Pure TypedArray WAV Encoder (No eval, completely CSP safe)
+    // Pure TypedArray WAV Encoder (CSP safe, zero eval)
     function audioBufferToWavBlob(buffer) {
       const numOfChan = buffer.numberOfChannels;
       const length = buffer.length * numOfChan * 2 + 44;
@@ -471,14 +471,27 @@
       const wsUrl = `wss://${cleanHost}/ws/${STATE.roomCode}`;
 
       try {
+        if (STATE.ws) {
+          STATE.ws.onclose = null;
+          STATE.ws.close();
+        }
+
         STATE.ws = new WebSocket(wsUrl);
 
         STATE.ws.onopen = () => {
           statusText.textContent = 'Live (Room Ready)';
           statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
+
+          clearInterval(STATE.pingInterval);
+          STATE.pingInterval = setInterval(() => {
+            if (STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
+              STATE.ws.send('ping');
+            }
+          }, 15000);
         };
 
         STATE.ws.onmessage = (event) => {
+          if (event.data === 'pong') return;
           try {
             const msg = JSON.parse(event.data);
             handleHostMessage(msg);
@@ -494,8 +507,12 @@
         };
 
         STATE.ws.onclose = () => {
-          statusText.textContent = 'Disconnected';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
+          clearInterval(STATE.pingInterval);
+          statusText.textContent = 'Reconnecting...';
+          statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+          setTimeout(() => {
+            if (STATE.role === 'host') initHostWs();
+          }, 2000);
         };
       } catch (err) {
         console.error('WebSocket init error:', err);
@@ -783,7 +800,15 @@
       const wsUrl = `wss://${cleanHost}/ws/${code}`;
 
       try {
+        if (STATE.ws) {
+          STATE.ws.onclose = null;
+          STATE.ws.close();
+        }
+
         STATE.ws = new WebSocket(wsUrl);
+
+        let pingTimer = null;
+        let syncTimer = null;
 
         STATE.ws.onopen = () => {
           statusText.textContent = `Connected (${code})`;
@@ -792,10 +817,28 @@
           playerJoinForm.classList.add('hidden');
           playerBuzzerView.classList.remove('hidden');
 
+          // Send join notification immediately and repeat every 2s until host acknowledges
           sendWs('PLAYER_JOIN', { name: name });
+          clearInterval(syncTimer);
+          syncTimer = setInterval(() => {
+            if (!STATE.isUnlocked && STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
+              sendWs('PLAYER_JOIN', { name: name });
+            } else {
+              clearInterval(syncTimer);
+            }
+          }, 2000);
+
+          // Heartbeat keepalive
+          clearInterval(pingTimer);
+          pingTimer = setInterval(() => {
+            if (STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
+              STATE.ws.send('ping');
+            }
+          }, 15000);
         };
 
         STATE.ws.onmessage = (event) => {
+          if (event.data === 'pong') return;
           try {
             const msg = JSON.parse(event.data);
             handlePlayerMessage(msg, name);
@@ -811,10 +854,15 @@
         };
 
         STATE.ws.onclose = () => {
+          clearInterval(pingTimer);
+          clearInterval(syncTimer);
           if (!playerJoinForm.classList.contains('hidden')) {
             btnJoinRoom.disabled = false;
             btnJoinRoom.classList.remove('opacity-50');
             joinStatusHelp.textContent = 'Could not reach room. Verify room code.';
+          } else {
+            playerBuzzerStatus.textContent = 'Reconnecting to room...';
+            playerBuzzerStatus.className = 'text-sm font-bold text-yellow-400 mt-1';
           }
         };
       } catch (err) {
