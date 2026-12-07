@@ -293,6 +293,60 @@
       pingInterval: null
     };
 
+    // --- SCREEN WAKE LOCK HELPER ---
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          console.log('Screen Wake Lock active');
+        }
+      } catch (err) {
+        console.warn('Wake Lock request error:', err);
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock !== null) {
+        wakeLock.release().then(() => {
+          wakeLock = null;
+        });
+      }
+    }
+
+    // Auto-reconnect when phone wakes up from lock screen or returns to tab
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible') {
+        if (STATE.role === 'player') {
+          await requestWakeLock();
+          const code = STATE.roomCode;
+          const name = inputPlayerName.value.trim();
+
+          // Check if socket was terminated during background sleep
+          if (!STATE.ws || STATE.ws.readyState === WebSocket.CLOSED || STATE.ws.readyState === WebSocket.CLOSING) {
+            console.log('Phone unlocked, socket dead. Auto-reconnecting to room:', code);
+            playerBuzzerStatus.textContent = 'Reconnecting after lock...';
+            playerBuzzerStatus.className = 'text-sm font-bold text-yellow-400 mt-1';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+
+            connectPlayerSocket(name, code);
+          }
+        }
+      }
+    });
+
+    // Safari iOS fallback for background suspension
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && STATE.role === 'player') {
+        const code = STATE.roomCode;
+        const name = inputPlayerName.value.trim();
+        if (!STATE.ws || STATE.ws.readyState !== WebSocket.OPEN) {
+          connectPlayerSocket(name, code);
+        }
+      }
+    });
+
     function getAudioContext() {
       if (!STATE.audioContext) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -790,12 +844,18 @@
       if (!name) return alert('Enter your team name');
       if (code.length !== 6) return alert('Enter 6-digit room code');
 
+      STATE.roomCode = code;
+
       btnJoinRoom.disabled = true;
       btnJoinRoom.classList.add('opacity-50');
       statusText.textContent = 'Connecting...';
       joinStatusHelp.textContent = 'Connecting to quiz channel...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
+      connectPlayerSocket(name, code);
+    });
+
+    function connectPlayerSocket(name, code) {
       const cleanHost = WORKER_HOST.replace(/^https?:\/\//, '').replace(/^wss?:\/\//, '').replace(/\/+$/, '');
       const wsUrl = `wss://${cleanHost}/ws/${code}`;
 
@@ -810,14 +870,17 @@
         let pingTimer = null;
         let syncTimer = null;
 
-        STATE.ws.onopen = () => {
+        STATE.ws.onopen = async () => {
           statusText.textContent = `Connected (${code})`;
           statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
           playerConnectedCode.textContent = code;
           playerJoinForm.classList.add('hidden');
           playerBuzzerView.classList.remove('hidden');
 
-          // Send join notification immediately and repeat every 2s until host acknowledges
+          // Prevent screen sleep while in room
+          await requestWakeLock();
+
+          // Continuous join announcement until host acknowledges
           sendWs('PLAYER_JOIN', { name: name });
           clearInterval(syncTimer);
           syncTimer = setInterval(() => {
@@ -828,7 +891,7 @@
             }
           }, 2000);
 
-          // Heartbeat keepalive
+          // Heartbeat to keep carrier proxies from dropping idle socket
           clearInterval(pingTimer);
           pingTimer = setInterval(() => {
             if (STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
@@ -856,13 +919,22 @@
         STATE.ws.onclose = () => {
           clearInterval(pingTimer);
           clearInterval(syncTimer);
+
           if (!playerJoinForm.classList.contains('hidden')) {
             btnJoinRoom.disabled = false;
             btnJoinRoom.classList.remove('opacity-50');
             joinStatusHelp.textContent = 'Could not reach room. Verify room code.';
           } else {
+            // Keep buzzer UI rendered and indicate reconnecting status
             playerBuzzerStatus.textContent = 'Reconnecting to room...';
             playerBuzzerStatus.className = 'text-sm font-bold text-yellow-400 mt-1';
+            statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+
+            setTimeout(() => {
+              if (STATE.role === 'player' && (!STATE.ws || STATE.ws.readyState !== WebSocket.OPEN)) {
+                connectPlayerSocket(name, code);
+              }
+            }, 2000);
           }
         };
       } catch (err) {
@@ -872,7 +944,7 @@
         statusText.textContent = 'Failed';
         statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
       }
-    });
+    }
 
     function handlePlayerMessage(msg, myTeamName) {
       if (msg.type === 'LOCK_STATE') {
