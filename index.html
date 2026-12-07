@@ -5,13 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Callum's Podcast Quiz Buzzer</title>
   
-  <!-- Inter Font for Energy Voice editorial style -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- Precompiled CSS (CSP safe) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  
   <style>
     :root {
       --ev-bg: #121417;
@@ -39,8 +37,8 @@
     .buzzer-btn:active { transform: scale(0.96); }
   </style>
 
-  <!-- PeerJS for WebRTC real-time P2P communication -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Official Pusher JS Client -->
+  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
   <!-- lamejs for browser-side MP3 encoding -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 </head>
@@ -57,7 +55,7 @@
       </div>
       <div id="connectionStatus" class="flex items-center space-x-2 text-xs font-semibold px-3 py-1 rounded-full bg-ev-surface-alt text-white border border-ev">
         <span id="statusIndicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="statusText">Ready (Choose Role)</span>
+        <span id="statusText">Ready</span>
       </div>
     </div>
   </header>
@@ -73,7 +71,6 @@
       </div>
 
       <div class="grid grid-cols-1 gap-4">
-        <!-- Host Card -->
         <button id="btnChooseHost" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
           <div class="p-3 bg-ev-surface-alt text-ev-orange rounded-xl mb-3 border border-ev">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
@@ -82,7 +79,6 @@
           <span class="text-sm text-gray-300 mt-1">Manage room code, unlock buzzers, assign custom MP3 sounds per team, and export full session recordings.</span>
         </button>
 
-        <!-- Player Card -->
         <button id="btnChoosePlayer" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
           <div class="p-3 bg-ev-surface-alt text-ev-orange rounded-xl mb-3 border border-ev">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
@@ -93,10 +89,8 @@
       </div>
     </div>
 
-    <!-- ==================== HOST INTERFACE ==================== -->
+    <!-- HOST INTERFACE -->
     <div id="hostScreen" class="hidden space-y-6">
-      
-      <!-- Room Code Banner -->
       <div class="bg-ev-surface border-l-4 border-ev-orange border-r border-t border-b border-ev rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xl">
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-ev-orange">Quiz Room Code</span>
@@ -109,15 +103,13 @@
         </div>
         <div class="flex items-center gap-2">
           <div class="px-5 py-2.5 bg-ev-surface-alt rounded-xl border border-ev text-center">
-            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Connected Teams</span>
+            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Active Teams</span>
             <span id="playerCount" class="text-2xl font-black text-white">0</span>
           </div>
         </div>
       </div>
 
-      <!-- Controls & Sound Manager -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        
         <!-- Quiz Control Card -->
         <div class="bg-ev-surface border border-ev rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-md">
           <div>
@@ -182,7 +174,6 @@
             </div>
           </div>
         </div>
-
       </div>
 
       <!-- Team Custom Audio Assignment Manager -->
@@ -230,7 +221,7 @@
         </div>
       </div>
 
-      <!-- Export / Download Section -->
+      <!-- Export Card -->
       <div id="exportCard" class="hidden bg-ev-surface border-2 border-ev-orange rounded-2xl p-5 space-y-3 shadow-xl">
         <div class="flex items-center justify-between">
           <div>
@@ -243,13 +234,10 @@
         </div>
         <audio id="audioPlayback" controls class="w-full mt-2"></audio>
       </div>
-
     </div>
 
-    <!-- ==================== PLAYER INTERFACE ==================== -->
+    <!-- PLAYER INTERFACE -->
     <div id="playerScreen" class="hidden max-w-md mx-auto w-full space-y-6">
-      
-      <!-- Join Form -->
       <div id="playerJoinForm" class="bg-ev-surface border border-ev rounded-2xl p-6 space-y-4 shadow-xl">
         <h2 class="text-xl font-extrabold text-white text-center uppercase tracking-tight">Join Quiz Room</h2>
         
@@ -270,9 +258,7 @@
         <div id="joinStatusHelp" class="text-xs text-center text-gray-400 mt-2 min-h-[18px]"></div>
       </div>
 
-      <!-- Big Buzzer View -->
       <div id="playerBuzzerView" class="hidden flex flex-col items-center space-y-6">
-        
         <div class="text-center">
           <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Room Code</span>
           <h3 id="playerConnectedCode" class="font-mono text-3xl font-black text-white">------</h3>
@@ -287,44 +273,24 @@
 
         <div id="playerFeedback" class="text-center font-bold text-base text-white min-h-[28px]"></div>
       </div>
-
     </div>
 
   </main>
 
   <script>
-    // Multi-server ICE configuration with public STUN and open TURN relays for cellular NAT traversal
-    const PEER_CONFIG = {
-      debug: 1,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' },
-          { urls: 'stun:global.stun.twilio.com:3478' },
-          // Open public relay for symmetric mobile NAT
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
-        ],
-        iceCandidatePoolSize: 10
-      }
-    };
+    // ==========================================
+    // PUSHER CONFIGURATION (Free Tier)
+    // Replace these 2 values with your Pusher App Keys
+    // ==========================================
+    const PUSHER_KEY = '048c87b9e1a26ffbfdc9';
+    const PUSHER_CLUSTER = 'eu';
 
     const STATE = {
       role: null,
-      peer: null,
+      pusher: null,
+      channel: null,
       roomCode: '',
-      connections: {},
-      hostConn: null,
+      connectedTeams: new Set(),
       isUnlocked: false,
       hasBuzzed: false,
       buzzQueue: [],
@@ -453,6 +419,11 @@
 
     // --- HOST LOGIC ---
     btnChooseHost.addEventListener('click', () => {
+      if (PUSHER_KEY === 'PASTE_YOUR_PUSHER_KEY_HERE') {
+        alert('Please paste your free Pusher App Key into index.html first.');
+        return;
+      }
+
       getAudioContext();
       if (!STATE.defaultAudioBuffer) {
         STATE.defaultAudioBuffer = generatePresetBuffer('bell');
@@ -464,94 +435,43 @@
 
       STATE.roomCode = generate6DigitCode();
       displayRoomCode.textContent = STATE.roomCode;
-      initHostPeer();
+      initHostPusher();
     });
 
-    function initHostPeer() {
-      statusText.textContent = 'Connecting room...';
+    function initHostPusher() {
+      statusText.textContent = 'Connecting...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      const peerId = 'calquiz-' + STATE.roomCode;
+      STATE.pusher = new Pusher(PUSHER_KEY, {
+        cluster: PUSHER_CLUSTER,
+        forceTLS: true
+      });
 
-      try {
-        if (STATE.peer) STATE.peer.destroy();
-        STATE.peer = new Peer(peerId, PEER_CONFIG);
+      const channelName = 'quiz-room-' + STATE.roomCode;
+      STATE.channel = STATE.pusher.subscribe(channelName);
 
-        STATE.peer.on('open', () => {
-          statusText.textContent = 'Live (Room Ready)';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        });
+      STATE.channel.bind('pusher:subscription_succeeded', () => {
+        statusText.textContent = 'Live (Room Ready)';
+        statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      });
 
-        STATE.peer.on('connection', (conn) => {
-          function registerConnection() {
-            STATE.connections[conn.peer] = conn;
-            updatePlayerCount();
-            conn.send({ type: 'STATE_SYNC', isUnlocked: STATE.isUnlocked });
-          }
-
-          conn.on('open', registerConnection);
-
-          conn.on('data', (data) => {
-            // Instant handshake confirmation fallback for mobile clients
-            if (data && data.type === 'PING') {
-              conn.send({ type: 'PONG', isUnlocked: STATE.isUnlocked });
-              registerConnection();
-              return;
-            }
-            handleIncomingHostMessage(conn, data);
-          });
-
-          conn.on('close', () => {
-            delete STATE.connections[conn.peer];
-            updatePlayerCount();
-          });
-
-          conn.on('error', (err) => {
-            console.warn('Host connection error:', err);
-          });
-        });
-
-        STATE.peer.on('error', (err) => {
-          console.warn('Host peer error:', err);
-          if (err.type === 'unavailable-id') {
-            STATE.roomCode = generate6DigitCode();
-            displayRoomCode.textContent = STATE.roomCode;
-            initHostPeer();
-          } else {
-            statusText.textContent = 'Reconnecting...';
-            statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-            setTimeout(() => {
-              if (STATE.peer && STATE.peer.disconnected) STATE.peer.reconnect();
-            }, 3000);
-          }
-        });
-      } catch (e) {
-        console.error('Host peer init failed:', e);
-        statusText.textContent = 'Signaling Failed';
-      }
-    }
-
-    function updatePlayerCount() {
-      playerCount.textContent = Object.keys(STATE.connections).length;
-    }
-
-    function broadcast(msg) {
-      Object.values(STATE.connections).forEach(conn => {
-        try {
-          if (conn.open) conn.send(msg);
-        } catch (e) {
-          console.warn('Broadcast send error:', e);
+      // Player join notification
+      STATE.channel.bind('client-player-joined', (data) => {
+        if (data && data.name) {
+          STATE.connectedTeams.add(data.name);
+          playerCount.textContent = STATE.connectedTeams.size;
+          // Reply with current lock state
+          STATE.channel.trigger('client-state-update', { isUnlocked: STATE.isUnlocked });
         }
       });
-    }
 
-    function handleIncomingHostMessage(conn, data) {
-      if (data.type === 'BUZZ') {
+      // Player buzz event
+      STATE.channel.bind('client-player-buzz', (data) => {
         if (!STATE.isUnlocked) return;
 
         const now = Date.now();
         const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
-        const teamName = data.playerName || 'Anonymous';
+        const teamName = data.name || 'Anonymous';
 
         const soundToPlay = getBufferForTeam(teamName);
         playAudioBuffer(soundToPlay);
@@ -574,10 +494,13 @@
         }
 
         renderQueue();
-        try {
-          conn.send({ type: 'BUZZ_CONFIRMED', rank: rank });
-        } catch (e) {}
-      }
+
+        // Broadcast confirmation
+        STATE.channel.trigger('client-buzz-result', {
+          teamName: teamName,
+          rank: rank
+        });
+      });
     }
 
     function renderQueue() {
@@ -617,7 +540,9 @@
       STATE.isUnlocked = true;
       btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev-orange cursor-pointer';
       btnUnlockBuzzers.innerHTML = '✅ Buzzers Unlocked';
-      broadcast({ type: 'UNLOCK' });
+      if (STATE.channel) {
+        STATE.channel.trigger('client-lock-state', { isUnlocked: true });
+      }
     });
 
     btnResetRound.addEventListener('click', () => {
@@ -626,7 +551,9 @@
       btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-surface-alt hover:border-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev cursor-pointer';
       btnUnlockBuzzers.innerHTML = '🔓 Unlock Buzzers';
       renderQueue();
-      broadcast({ type: 'LOCK' });
+      if (STATE.channel) {
+        STATE.channel.trigger('client-lock-state', { isUnlocked: false });
+      }
     });
 
     btnStartQuiz.addEventListener('click', () => {
@@ -688,7 +615,7 @@
         STATE.activeSoundName = file.name;
         activeSoundNameSpan.textContent = `Custom: ${file.name}`;
       } catch (err) {
-        alert('Could not decode audio file. Please supply a valid MP3 or WAV file.');
+        alert('Could not decode audio file.');
       }
     });
 
@@ -703,8 +630,8 @@
       const teamName = inputCustomTeamName.value.trim();
       const file = inputCustomTeamFile.files[0];
 
-      if (!teamName) return alert('Enter a team name first.');
-      if (!file) return alert('Select an MP3 or WAV file for this team.');
+      if (!teamName) return alert('Enter a team name.');
+      if (!file) return alert('Select an MP3 file.');
 
       const ctx = getAudioContext();
       try {
@@ -722,7 +649,7 @@
         inputCustomTeamFile.value = '';
         renderTeamAudioList();
       } catch (err) {
-        alert('Error decoding audio. Please use standard MP3 or WAV.');
+        alert('Error decoding audio.');
       }
     });
 
@@ -829,113 +756,72 @@
     });
 
     btnJoinRoom.addEventListener('click', () => {
+      if (PUSHER_KEY === 'PASTE_YOUR_PUSHER_KEY_HERE') {
+        alert('Host app has not set up their Pusher Key in index.html.');
+        return;
+      }
+
       const name = inputPlayerName.value.trim();
       const code = inputRoomCode.value.trim();
 
-      if (!name) return alert('Please enter your team name');
-      if (code.length !== 6) return alert('Please enter a 6-digit room code');
+      if (!name) return alert('Enter your team name');
+      if (code.length !== 6) return alert('Enter 6-digit room code');
 
       btnJoinRoom.disabled = true;
       btnJoinRoom.classList.add('opacity-50');
-      statusText.textContent = 'Contacting broker...';
-      joinStatusHelp.textContent = 'Contacting signaling network...';
+      statusText.textContent = 'Connecting...';
+      joinStatusHelp.textContent = 'Connecting via WebSocket...';
       statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
 
-      if (STATE.peer) STATE.peer.destroy();
-      STATE.peer = new Peer(PEER_CONFIG);
+      STATE.pusher = new Pusher(PUSHER_KEY, {
+        cluster: PUSHER_CLUSTER,
+        forceTLS: true
+      });
 
-      let connectionTimeout = null;
-      let pingInterval = null;
+      const channelName = 'quiz-room-' + code;
+      STATE.channel = STATE.pusher.subscribe(channelName);
 
-      function transitionToActiveBuzzer() {
-        if (connectionTimeout) clearTimeout(connectionTimeout);
-        if (pingInterval) clearInterval(pingInterval);
-
+      STATE.channel.bind('pusher:subscription_succeeded', () => {
         statusText.textContent = `Connected (${code})`;
         statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
         playerConnectedCode.textContent = code;
         playerJoinForm.classList.add('hidden');
         playerBuzzerView.classList.remove('hidden');
-      }
 
-      STATE.peer.on('open', () => {
-        joinStatusHelp.textContent = 'Negotiating peer handshake...';
-        const targetHostId = 'calquiz-' + code;
-
-        STATE.hostConn = STATE.peer.connect(targetHostId, {
-          reliable: true,
-          serialization: 'json'
-        });
-
-        // Set up active ping handshake to verify data path immediately
-        pingInterval = setInterval(() => {
-          try {
-            if (STATE.hostConn && STATE.hostConn.open) {
-              STATE.hostConn.send({ type: 'PING' });
-            }
-          } catch (e) {}
-        }, 600);
-
-        // Fallback timeout if host isn't running or code is wrong
-        connectionTimeout = setTimeout(() => {
-          if (!playerJoinForm.classList.contains('hidden')) {
-            clearInterval(pingInterval);
-            btnJoinRoom.disabled = false;
-            btnJoinRoom.classList.remove('opacity-50');
-            joinStatusHelp.textContent = 'Handshake timed out. Check code & host tab.';
-            statusText.textContent = 'Connection timed out';
-            statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-          }
-        }, 12000);
-
-        STATE.hostConn.on('open', () => {
-          transitionToActiveBuzzer();
-        });
-
-        STATE.hostConn.on('data', (data) => {
-          if (data && (data.type === 'PONG' || data.type === 'STATE_SYNC')) {
-            transitionToActiveBuzzer();
-          }
-          handleIncomingPlayerMessage(data);
-        });
-
-        STATE.hostConn.on('close', () => {
-          alert('Host closed the room or lost connection.');
-          location.reload();
-        });
-
-        STATE.hostConn.on('error', (err) => {
-          console.warn('HostConn error:', err);
-        });
+        // Announce team presence to host
+        STATE.channel.trigger('client-player-joined', { name: name });
       });
 
-      STATE.peer.on('error', (err) => {
-        clearInterval(pingInterval);
-        clearTimeout(connectionTimeout);
+      STATE.channel.bind('pusher:subscription_error', () => {
         btnJoinRoom.disabled = false;
         btnJoinRoom.classList.remove('opacity-50');
-        joinStatusHelp.textContent = 'Could not find host. Verify room code.';
-        statusText.textContent = 'Connection failed';
+        joinStatusHelp.textContent = 'Could not connect. Verify room code.';
+        statusText.textContent = 'Failed';
         statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
       });
-    });
 
-    function handleIncomingPlayerMessage(data) {
-      if (!data) return;
-      if (data.type === 'STATE_SYNC' || data.type === 'UNLOCK' || (data.type === 'PONG' && data.isUnlocked)) {
-        unlockPlayerBuzzer();
-      } else if (data.type === 'LOCK' || (data.type === 'PONG' && !data.isUnlocked)) {
-        lockPlayerBuzzer();
-      } else if (data.type === 'BUZZ_CONFIRMED') {
-        if (data.rank === 1) {
-          playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
-          playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
+      // Listen for lock/unlock from host
+      STATE.channel.bind('client-lock-state', (data) => {
+        if (data.isUnlocked) {
+          unlockPlayerBuzzer();
         } else {
-          playerFeedback.textContent = `Position #${data.rank} in queue`;
-          playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
+          lockPlayerBuzzer();
         }
-      }
-    }
+      });
+
+      // Listen for buzz queue response
+      STATE.channel.bind('client-buzz-result', (data) => {
+        if (data && data.teamName === name) {
+          if (data.rank === 1) {
+            playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
+            playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
+          } else {
+            playerFeedback.textContent = `Position #${data.rank} in queue`;
+            playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
+          }
+        }
+      });
+    });
 
     function unlockPlayerBuzzer() {
       STATE.isUnlocked = true;
@@ -963,7 +849,7 @@
       playerBuzzerStatus.className = 'text-sm font-bold text-gray-400 mt-1';
     }
 
-    mainBuzzerButton.addEventListener('pointerdown', (e) => {
+    mainBuzzerButton.addEventListener('pointerdown', () => {
       if (!STATE.isUnlocked || STATE.hasBuzzed) return;
 
       STATE.hasBuzzed = true;
@@ -972,13 +858,10 @@
 
       if (navigator.vibrate) navigator.vibrate(80);
 
-      try {
-        STATE.hostConn.send({
-          type: 'BUZZ',
-          playerName: inputPlayerName.value.trim()
+      if (STATE.channel) {
+        STATE.channel.trigger('client-player-buzz', {
+          name: inputPlayerName.value.trim()
         });
-      } catch (err) {
-        console.error('Send buzz failed:', err);
       }
 
       playerFeedback.textContent = 'Buzz sent! Checking queue...';
