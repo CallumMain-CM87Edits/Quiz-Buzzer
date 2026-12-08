@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Callum's Podcast Quiz Buzzer</title>
+  <title>Outloud by EV Quiz Buzzer</title>
+  <meta name="apple-mobile-web-app-title" content="Outloud Buzzer">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,7 +46,7 @@
       <div class="flex items-center space-x-2.5">
         <span class="w-3 h-6 bg-ev-orange rounded-sm inline-block"></span>
         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white uppercase">
-          Callum's <span class="text-ev-orange">Podcast Quiz Buzzer</span>
+          Outloud <span class="text-ev-orange">Quiz Buzzer</span>
         </h1>
       </div>
       <div id="connectionStatus" class="flex items-center space-x-2 text-xs font-semibold px-3 py-1 rounded-full bg-ev-surface-alt text-white border border-ev">
@@ -71,7 +72,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
           </div>
           <span class="text-lg font-bold text-white tracking-tight">I am the Quiz Host (Admin)</span>
-          <span class="text-sm text-gray-300 mt-1">Manage room code, unlock buzzers, assign custom sounds per team, and export full session recordings.</span>
+          <span class="text-sm text-gray-300 mt-1">Manage game timer, score tracking, unlock buzzers, assign custom sounds, and export recordings.</span>
         </button>
 
         <button id="btnChoosePlayer" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
@@ -104,28 +105,46 @@
         </div>
       </div>
 
+      <!-- Live Leaderboard Card -->
+      <div class="bg-ev-surface border border-ev rounded-2xl p-5 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Leaderboard & Scoring</h3>
+            <p class="text-xs text-gray-300">Fastest buzz automatically awarded +1 point each question</p>
+          </div>
+          <button id="btnResetScores" class="text-xs px-3 py-1 bg-ev-surface-alt hover:bg-gray-800 text-gray-300 hover:text-white rounded-lg border border-ev font-semibold transition">
+            Reset Scores
+          </button>
+        </div>
+        <div id="leaderboardList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          <div id="emptyLeaderboardNotice" class="col-span-full text-center text-gray-400 text-xs py-3 italic">
+            Waiting for teams to connect...
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Quiz Control Card -->
+        <!-- Game & Round Controls -->
         <div class="bg-ev-surface border border-ev rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-md">
           <div>
-            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Session Controls</h3>
-            <p class="text-xs text-gray-300">Lock, unlock, and record full quiz timecodes.</p>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Game Session Controls</h3>
+            <p class="text-xs text-gray-300">Start triggers recording & scoring. End game reveals speed metrics.</p>
           </div>
 
           <div class="bg-ev-bg p-3 rounded-xl border border-ev flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span id="recordingBadge" class="w-3 h-3 rounded-full bg-gray-600"></span>
-              <span id="recordingLabel" class="text-xs font-bold text-gray-300 uppercase tracking-wider">Session Idle</span>
+              <span id="recordingLabel" class="text-xs font-bold text-gray-300 uppercase tracking-wider">Game Idle</span>
             </div>
             <span id="sessionTimer" class="font-mono text-sm font-bold text-white">00:00.00</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnStartQuiz" class="w-full py-2.5 px-3 bg-ev-orange hover:bg-orange-500 font-bold rounded-xl text-white transition text-sm flex items-center justify-center gap-2 cursor-pointer shadow">
-              <span>▶ Start Quiz</span>
+            <button id="btnStartGame" class="w-full py-2.5 px-3 bg-ev-orange hover:bg-orange-500 font-bold rounded-xl text-white transition text-sm flex items-center justify-center gap-2 cursor-pointer shadow">
+              <span>▶ Start Game</span>
             </button>
-            <button id="btnStopQuiz" disabled class="w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev">
-              <span>⏹ Stop & Export</span>
+            <button id="btnEndGame" disabled class="w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev">
+              <span>⏹ End Game</span>
             </button>
           </div>
 
@@ -171,6 +190,27 @@
         </div>
       </div>
 
+      <!-- End-Game Results Card (Fastest Reaction Speed & Breakdown) -->
+      <div id="resultsCard" class="hidden bg-ev-surface border-2 border-ev-orange rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ev pb-3">
+          <div>
+            <span class="text-xs font-black uppercase tracking-widest text-ev-orange">Game Concluded</span>
+            <h3 class="text-xl font-black text-white uppercase tracking-tight">Speed & Reaction Metrics</h3>
+          </div>
+          <div id="fastestReactionBadge" class="bg-ev-surface-alt px-4 py-2 rounded-xl border border-ev-orange flex items-center gap-3">
+            <span class="text-2xl">⚡</span>
+            <div>
+              <span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">Fastest Reaction Overall</span>
+              <span id="fastestReactionText" class="text-sm font-black text-white">None</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="reactionSpeedTable" class="space-y-2">
+          <!-- Dynamically populated per-team stats -->
+        </div>
+      </div>
+
       <!-- Team Custom Audio Assignment Manager -->
       <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-lg">
         <div class="flex items-center justify-between">
@@ -206,7 +246,7 @@
       <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-3 shadow-lg">
         <div class="flex items-center justify-between">
           <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Buzz Queue</h3>
-          <span class="text-xs font-semibold text-ev-orange">Ordered by millisecond timestamp</span>
+          <span class="text-xs font-semibold text-ev-orange">Reaction time measured from buzzer unlock</span>
         </div>
 
         <div id="buzzerQueueList" class="space-y-2 min-h-[140px] flex flex-col justify-center">
@@ -223,7 +263,7 @@
             <h4 class="font-black text-white text-base uppercase tracking-tight">Full Quiz Recording Ready</h4>
             <p class="text-xs text-gray-300">All contestant buzzes compiled with accurate session timing (WAV format).</p>
           </div>
-          <a id="btnDownloadAudio" href="#" download="callum-quiz-session.wav" class="px-5 py-2.5 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow">
+          <a id="btnDownloadAudio" href="#" download="outloud-quiz-session.wav" class="px-5 py-2.5 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow">
             <span>⬇ Download WAV</span>
           </a>
         </div>
@@ -255,8 +295,11 @@
 
       <div id="playerBuzzerView" class="hidden flex flex-col items-center space-y-6">
         <div class="text-center">
-          <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Room Code</span>
-          <h3 id="playerConnectedCode" class="font-mono text-3xl font-black text-white">------</h3>
+          <div class="flex items-center justify-center gap-3">
+            <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Room <span id="playerConnectedCode" class="font-mono text-white font-black text-sm">------</span></span>
+            <span class="text-gray-600">•</span>
+            <span class="text-xs uppercase tracking-widest text-ev-orange font-bold">Score: <span id="playerScoreDisplay" class="text-white font-mono font-black text-sm">0</span></span>
+          </div>
           <p id="playerBuzzerStatus" class="text-sm font-bold text-ev-orange mt-1">Waiting for host...</p>
         </div>
 
@@ -281,8 +324,11 @@
       roomCode: '',
       connectedTeams: new Set(),
       isUnlocked: false,
+      unlockTime: 0,
       hasBuzzed: false,
       buzzQueue: [],
+      scores: {},            // teamName -> number
+      reactionHistory: {},   // teamName -> array of ms durations
       audioContext: null,
       defaultAudioBuffer: null,
       teamAudioBuffers: {},
@@ -315,7 +361,6 @@
       }
     }
 
-    // Auto-reconnect when phone wakes up from lock screen or returns to tab
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState === 'visible') {
         if (STATE.role === 'player') {
@@ -323,7 +368,6 @@
           const code = STATE.roomCode;
           const name = inputPlayerName.value.trim();
 
-          // Check if socket was terminated during background sleep
           if (!STATE.ws || STATE.ws.readyState === WebSocket.CLOSED || STATE.ws.readyState === WebSocket.CLOSING) {
             console.log('Phone unlocked, socket dead. Auto-reconnecting to room:', code);
             playerBuzzerStatus.textContent = 'Reconnecting after lock...';
@@ -336,7 +380,6 @@
       }
     });
 
-    // Safari iOS fallback for background suspension
     window.addEventListener('pageshow', (event) => {
       if (event.persisted && STATE.role === 'player') {
         const code = STATE.roomCode;
@@ -402,7 +445,6 @@
       return STATE.defaultAudioBuffer;
     }
 
-    // Pure TypedArray WAV Encoder (CSP safe, zero eval)
     function audioBufferToWavBlob(buffer) {
       const numOfChan = buffer.numberOfChannels;
       const length = buffer.length * numOfChan * 2 + 44;
@@ -412,18 +454,18 @@
       function setUint16(data) { out.setUint16(pos, data, true); pos += 2; }
       function setUint32(data) { out.setUint32(pos, data, true); pos += 4; }
 
-      setUint32(0x46464952); // "RIFF"
+      setUint32(0x46464952);
       setUint32(length - 8);
-      setUint32(0x45564157); // "WAVE"
-      setUint32(0x20746d66); // "fmt "
+      setUint32(0x45564157);
+      setUint32(0x20746d66);
       setUint32(16);
-      setUint16(1);          // Linear PCM
+      setUint16(1);
       setUint16(numOfChan);
       setUint32(buffer.sampleRate);
       setUint32(buffer.sampleRate * 2 * numOfChan);
       setUint16(numOfChan * 2);
-      setUint16(16);         // 16-bit
-      setUint32(0x61746164); // "data"
+      setUint16(16);
+      setUint32(0x61746164);
       setUint32(length - pos - 4);
 
       for (let i = 0; i < buffer.length; i++) {
@@ -436,7 +478,7 @@
       return new Blob([out.buffer], { type: 'audio/wav' });
     }
 
-    // Elements
+    // DOM Elements
     const selectionScreen = document.getElementById('selectionScreen');
     const hostScreen = document.getElementById('hostScreen');
     const playerScreen = document.getElementById('playerScreen');
@@ -445,13 +487,15 @@
     const displayRoomCode = document.getElementById('displayRoomCode');
     const playerCount = document.getElementById('playerCount');
     const buzzerQueueList = document.getElementById('buzzerQueueList');
+    const leaderboardList = document.getElementById('leaderboardList');
+    const btnResetScores = document.getElementById('btnResetScores');
 
     const btnChooseHost = document.getElementById('btnChooseHost');
     const btnChoosePlayer = document.getElementById('btnChoosePlayer');
     const btnUnlockBuzzers = document.getElementById('btnUnlockBuzzers');
     const btnResetRound = document.getElementById('btnResetRound');
-    const btnStartQuiz = document.getElementById('btnStartQuiz');
-    const btnStopQuiz = document.getElementById('btnStopQuiz');
+    const btnStartGame = document.getElementById('btnStartGame');
+    const btnEndGame = document.getElementById('btnEndGame');
     const btnCopyCode = document.getElementById('btnCopyCode');
     const presetSoundSelect = document.getElementById('presetSoundSelect');
     const soundFileInput = document.getElementById('soundFileInput');
@@ -463,6 +507,10 @@
     const exportCard = document.getElementById('exportCard');
     const btnDownloadAudio = document.getElementById('btnDownloadAudio');
     const audioPlayback = document.getElementById('audioPlayback');
+
+    const resultsCard = document.getElementById('resultsCard');
+    const fastestReactionText = document.getElementById('fastestReactionText');
+    const reactionSpeedTable = document.getElementById('reactionSpeedTable');
 
     const inputCustomTeamName = document.getElementById('inputCustomTeamName');
     const inputCustomTeamFile = document.getElementById('inputCustomTeamFile');
@@ -482,6 +530,7 @@
     const playerConnectedCode = document.getElementById('playerConnectedCode');
     const playerBuzzerStatus = document.getElementById('playerBuzzerStatus');
     const playerFeedback = document.getElementById('playerFeedback');
+    const playerScoreDisplay = document.getElementById('playerScoreDisplay');
 
     function generate6DigitCode() {
       return Math.floor(100000 + Math.random() * 900000).toString();
@@ -500,6 +549,64 @@
         STATE.ws.send(JSON.stringify({ type: type, ...payload }));
       }
     }
+
+    // --- LEADERBOARD & SCORING ---
+    function updateLeaderboard() {
+      const teams = Object.keys(STATE.scores);
+      if (teams.length === 0) {
+        leaderboardList.innerHTML = '<div id="emptyLeaderboardNotice" class="col-span-full text-center text-gray-400 text-xs py-3 italic">Waiting for teams to connect...</div>';
+        return;
+      }
+
+      const sorted = teams.sort((a, b) => (STATE.scores[b] || 0) - (STATE.scores[a] || 0));
+
+      leaderboardList.innerHTML = '';
+      sorted.forEach((team, index) => {
+        const score = STATE.scores[team] || 0;
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-3 rounded-xl bg-ev-bg border border-ev';
+        div.innerHTML = `
+          <div class="flex items-center space-x-2.5 truncate">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center font-mono font-black text-xs ${
+              index === 0 && score > 0 ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-400'
+            }">${index + 1}</span>
+            <span class="font-bold text-sm text-white truncate">${team}</span>
+          </div>
+          <div class="flex items-center space-x-1.5 pl-2">
+            <button class="btn-sub-point w-6 h-6 rounded bg-ev-surface hover:bg-gray-700 text-gray-300 text-xs font-bold transition flex items-center justify-center border border-ev">-</button>
+            <span class="font-mono font-black text-sm text-ev-orange px-1.5">${score}</span>
+            <button class="btn-add-point w-6 h-6 rounded bg-ev-surface hover:bg-gray-700 text-gray-300 text-xs font-bold transition flex items-center justify-center border border-ev">+</button>
+          </div>
+        `;
+
+        div.querySelector('.btn-add-point').addEventListener('click', () => {
+          adjustScore(team, 1);
+        });
+        div.querySelector('.btn-sub-point').addEventListener('click', () => {
+          adjustScore(team, -1);
+        });
+
+        leaderboardList.appendChild(div);
+      });
+    }
+
+    function adjustScore(team, delta) {
+      STATE.scores[team] = Math.max(0, (STATE.scores[team] || 0) + delta);
+      updateLeaderboard();
+      broadcastScores();
+    }
+
+    function broadcastScores() {
+      sendWs('SCORES_UPDATE', { scores: STATE.scores });
+    }
+
+    btnResetScores.addEventListener('click', () => {
+      Object.keys(STATE.scores).forEach(team => {
+        STATE.scores[team] = 0;
+      });
+      updateLeaderboard();
+      broadcastScores();
+    });
 
     // --- HOST LOGIC ---
     btnChooseHost.addEventListener('click', () => {
@@ -577,32 +684,59 @@
 
     function handleHostMessage(msg) {
       if (msg.type === 'PLAYER_JOIN') {
-        STATE.connectedTeams.add(msg.name);
+        const team = msg.name;
+        STATE.connectedTeams.add(team);
         playerCount.textContent = STATE.connectedTeams.size;
+
+        if (STATE.scores[team] === undefined) {
+          STATE.scores[team] = 0;
+        }
+        if (!STATE.reactionHistory[team]) {
+          STATE.reactionHistory[team] = [];
+        }
+
+        updateLeaderboard();
         sendWs('LOCK_STATE', { isUnlocked: STATE.isUnlocked });
+        broadcastScores();
       } else if (msg.type === 'BUZZ') {
         if (!STATE.isUnlocked) return;
 
         const now = Date.now();
-        const offset = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
         const teamName = msg.name || 'Anonymous';
+        const reactionMs = Math.max(0, now - STATE.unlockTime);
+        const sessionOffsetMs = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
 
         const soundToPlay = getBufferForTeam(teamName);
         playAudioBuffer(soundToPlay);
 
         const rank = STATE.buzzQueue.length + 1;
+        const isWinner = rank === 1;
+
+        if (!STATE.reactionHistory[teamName]) {
+          STATE.reactionHistory[teamName] = [];
+        }
+        STATE.reactionHistory[teamName].push(reactionMs);
+
+        if (isWinner && STATE.sessionActive) {
+          STATE.scores[teamName] = (STATE.scores[teamName] || 0) + 1;
+          updateLeaderboard();
+          broadcastScores();
+        }
+
         const buzzRecord = {
           name: teamName,
           timestamp: now,
-          offsetMs: offset,
+          reactionMs: reactionMs,
+          offsetMs: sessionOffsetMs,
           rank: rank,
+          isWinner: isWinner,
           hasCustomAudio: !!(STATE.teamAudioBuffers[teamName.trim().toLowerCase()])
         };
         STATE.buzzQueue.push(buzzRecord);
 
         if (STATE.sessionActive) {
           STATE.sessionEvents.push({
-            offsetSec: offset / 1000,
+            offsetSec: sessionOffsetMs / 1000,
             buffer: soundToPlay
           });
         }
@@ -611,7 +745,8 @@
 
         sendWs('BUZZ_RESULT', {
           teamName: teamName,
-          rank: rank
+          rank: rank,
+          reactionMs: reactionMs
         });
       }
     }
@@ -638,11 +773,17 @@
               isFirst ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-300'
             }">${item.rank}</span>
             <div>
-              <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${item.name}</span>
-              ${item.hasCustomAudio ? '<span class="ml-2 text-xs text-white bg-ev-surface-alt px-2 py-0.5 rounded border border-ev font-semibold">Custom Audio</span>' : ''}
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${item.name}</span>
+                ${isFirst ? '<span class="text-[10px] bg-ev-orange text-white font-black px-1.5 py-0.5 rounded uppercase tracking-wider">+1 POINT</span>' : ''}
+                ${item.hasCustomAudio ? '<span class="text-[10px] text-white bg-ev-surface px-1.5 py-0.5 rounded border border-ev font-semibold">Custom Audio</span>' : ''}
+              </div>
             </div>
           </div>
-          <span class="font-mono text-xs text-gray-300 font-bold">+${(item.offsetMs / 1000).toFixed(2)}s</span>
+          <div class="text-right">
+            <span class="font-mono text-xs ${isFirst ? 'text-emerald-400 font-black' : 'text-gray-300 font-bold'}">${(item.reactionMs / 1000).toFixed(3)}s</span>
+            <span class="block text-[10px] text-gray-400 uppercase font-medium">reaction</span>
+          </div>
         `;
         buzzerQueueList.appendChild(row);
       });
@@ -650,6 +791,7 @@
 
     btnUnlockBuzzers.addEventListener('click', () => {
       STATE.isUnlocked = true;
+      STATE.unlockTime = Date.now();
       btnUnlockBuzzers.className = 'py-2.5 px-3 bg-ev-orange font-bold rounded-xl text-white transition text-xs border border-ev-orange cursor-pointer';
       btnUnlockBuzzers.innerHTML = '✅ Buzzers Unlocked';
       sendWs('LOCK_STATE', { isUnlocked: true });
@@ -664,349 +806,26 @@
       sendWs('LOCK_STATE', { isUnlocked: false });
     });
 
-    btnStartQuiz.addEventListener('click', () => {
+    // --- GAME CONTROLS (START GAME / END GAME) ---
+    btnStartGame.addEventListener('click', () => {
       getAudioContext();
       STATE.sessionActive = true;
       STATE.sessionStartTime = Date.now();
       STATE.sessionEvents = [];
+      
+      Object.keys(STATE.reactionHistory).forEach(k => {
+        STATE.reactionHistory[k] = [];
+      });
+
       exportCard.classList.add('hidden');
+      resultsCard.classList.add('hidden');
 
-      btnStartQuiz.disabled = true;
-      btnStartQuiz.classList.add('opacity-40', 'cursor-not-allowed');
+      btnStartGame.disabled = true;
+      btnStartGame.classList.add('opacity-40', 'cursor-not-allowed');
 
-      btnStopQuiz.disabled = false;
-      btnStopQuiz.className = 'w-full py-2.5 px-3 bg-red-600 hover:bg-red-500 font-bold rounded-xl transition text-sm cursor-pointer flex items-center justify-center gap-2 text-white';
+      btnEndGame.disabled = false;
+      btnEndGame.className = 'w-full py-2.5 px-3 bg-red-600 hover:bg-red-500 font-bold rounded-xl transition text-sm cursor-pointer flex items-center justify-center gap-2 text-white shadow';
 
       recordingBadge.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
-      recordingLabel.textContent = 'Recording Active';
-      recordingLabel.className = 'text-xs font-bold text-red-400 uppercase tracking-wider';
-
-      STATE.sessionTimerInterval = setInterval(() => {
-        const elapsed = Date.now() - STATE.sessionStartTime;
-        sessionTimer.textContent = formatTime(elapsed);
-      }, 50);
-    });
-
-    btnStopQuiz.addEventListener('click', async () => {
-      STATE.sessionActive = false;
-      clearInterval(STATE.sessionTimerInterval);
-
-      const totalDurationSec = (Date.now() - STATE.sessionStartTime) / 1000;
-
-      btnStartQuiz.disabled = false;
-      btnStartQuiz.classList.remove('opacity-40', 'cursor-not-allowed');
-
-      btnStopQuiz.disabled = true;
-      btnStopQuiz.className = 'w-full py-2.5 px-3 bg-ev-surface-alt text-gray-500 font-bold rounded-xl transition text-sm cursor-not-allowed flex items-center justify-center gap-2 border border-ev';
-
-      recordingBadge.className = 'w-3 h-3 rounded-full bg-gray-600';
-      recordingLabel.textContent = 'Rendering Audio...';
-
-      await compileAndExportSessionWav(totalDurationSec);
-    });
-
-    presetSoundSelect.addEventListener('change', (e) => {
-      STATE.defaultAudioBuffer = generatePresetBuffer(e.target.value);
-      STATE.activeSoundName = e.target.options[e.target.selectedIndex].text;
-      activeSoundNameSpan.textContent = STATE.activeSoundName;
-    });
-
-    soundFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const arrayBuffer = await file.arrayBuffer();
-      const ctx = getAudioContext();
-      try {
-        const decoded = await ctx.decodeAudioData(arrayBuffer);
-        STATE.defaultAudioBuffer = decoded;
-        STATE.activeSoundName = file.name;
-        activeSoundNameSpan.textContent = `Custom: ${file.name}`;
-      } catch (err) {
-        alert('Could not decode audio file.');
-      }
-    });
-
-    btnPreviewSound.addEventListener('click', () => {
-      if (!STATE.defaultAudioBuffer) {
-        STATE.defaultAudioBuffer = generatePresetBuffer(presetSoundSelect.value);
-      }
-      playAudioBuffer(STATE.defaultAudioBuffer);
-    });
-
-    btnAddTeamSound.addEventListener('click', async () => {
-      const teamName = inputCustomTeamName.value.trim();
-      const file = inputCustomTeamFile.files[0];
-
-      if (!teamName) return alert('Enter a team name.');
-      if (!file) return alert('Select an audio file.');
-
-      const ctx = getAudioContext();
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        const decoded = await ctx.decodeAudioData(arrayBuffer);
-        const key = teamName.toLowerCase();
-
-        STATE.teamAudioBuffers[key] = {
-          name: teamName,
-          fileName: file.name,
-          buffer: decoded
-        };
-
-        inputCustomTeamName.value = '';
-        inputCustomTeamFile.value = '';
-        renderTeamAudioList();
-      } catch (err) {
-        alert('Error decoding audio.');
-      }
-    });
-
-    function renderTeamAudioList() {
-      const keys = Object.keys(STATE.teamAudioBuffers);
-      teamSoundCount.textContent = `${keys.length} Assigned`;
-
-      if (keys.length === 0) {
-        teamSoundList.innerHTML = '<div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-2 italic">No team-specific sounds assigned. All teams will play the default fallback sound.</div>';
-        return;
-      }
-
-      teamSoundList.innerHTML = '';
-      keys.forEach(k => {
-        const entry = STATE.teamAudioBuffers[k];
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-bg border border-ev text-xs';
-        row.innerHTML = `
-          <div class="flex items-center space-x-2">
-            <span class="font-bold text-white">${entry.name}</span>
-            <span class="text-gray-400">(${entry.fileName})</span>
-          </div>
-          <div class="flex items-center space-x-2">
-            <button class="btn-test-team text-white hover:text-ev-orange font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev">Test</button>
-            <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev">Remove</button>
-          </div>
-        `;
-
-        row.querySelector('.btn-test-team').addEventListener('click', () => {
-          playAudioBuffer(entry.buffer);
-        });
-
-        row.querySelector('.btn-delete-team').addEventListener('click', () => {
-          delete STATE.teamAudioBuffers[k];
-          renderTeamAudioList();
-        });
-
-        teamSoundList.appendChild(row);
-      });
-    }
-
-    btnCopyCode.addEventListener('click', () => {
-      navigator.clipboard.writeText(STATE.roomCode);
-      btnCopyCode.textContent = '✓';
-      setTimeout(() => {
-        btnCopyCode.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>';
-      }, 1500);
-    });
-
-    async function compileAndExportSessionWav(durationSec) {
-      const sampleRate = 44100;
-      const renderLength = Math.max(Math.ceil(durationSec * sampleRate), sampleRate);
-      const offlineCtx = new OfflineAudioContext(1, renderLength, sampleRate);
-
-      STATE.sessionEvents.forEach(evt => {
-        const source = offlineCtx.createBufferSource();
-        source.buffer = evt.buffer;
-        source.connect(offlineCtx.destination);
-        source.start(evt.offsetSec);
-      });
-
-      const renderedBuffer = await offlineCtx.startRendering();
-      const wavBlob = audioBufferToWavBlob(renderedBuffer);
-      const audioUrl = URL.createObjectURL(wavBlob);
-
-      recordingLabel.textContent = 'Session Complete';
-      exportCard.classList.remove('hidden');
-      audioPlayback.src = audioUrl;
-      btnDownloadAudio.href = audioUrl;
-      btnDownloadAudio.download = `callum-quiz-session-${STATE.roomCode}.wav`;
-    }
-
-    // --- PLAYER LOGIC ---
-    btnChoosePlayer.addEventListener('click', () => {
-      STATE.role = 'player';
-      selectionScreen.classList.add('hidden');
-      playerScreen.classList.remove('hidden');
-    });
-
-    btnJoinRoom.addEventListener('click', () => {
-      const name = inputPlayerName.value.trim();
-      const code = inputRoomCode.value.trim();
-
-      if (!name) return alert('Enter your team name');
-      if (code.length !== 6) return alert('Enter 6-digit room code');
-
-      STATE.roomCode = code;
-
-      btnJoinRoom.disabled = true;
-      btnJoinRoom.classList.add('opacity-50');
-      statusText.textContent = 'Connecting...';
-      joinStatusHelp.textContent = 'Connecting to quiz channel...';
-      statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
-
-      connectPlayerSocket(name, code);
-    });
-
-    function connectPlayerSocket(name, code) {
-      const cleanHost = WORKER_HOST.replace(/^https?:\/\//, '').replace(/^wss?:\/\//, '').replace(/\/+$/, '');
-      const wsUrl = `wss://${cleanHost}/ws/${code}`;
-
-      try {
-        if (STATE.ws) {
-          STATE.ws.onclose = null;
-          STATE.ws.close();
-        }
-
-        STATE.ws = new WebSocket(wsUrl);
-
-        let pingTimer = null;
-        let syncTimer = null;
-
-        STATE.ws.onopen = async () => {
-          statusText.textContent = `Connected (${code})`;
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          playerConnectedCode.textContent = code;
-          playerJoinForm.classList.add('hidden');
-          playerBuzzerView.classList.remove('hidden');
-
-          // Prevent screen sleep while in room
-          await requestWakeLock();
-
-          // Continuous join announcement until host acknowledges
-          sendWs('PLAYER_JOIN', { name: name });
-          clearInterval(syncTimer);
-          syncTimer = setInterval(() => {
-            if (!STATE.isUnlocked && STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
-              sendWs('PLAYER_JOIN', { name: name });
-            } else {
-              clearInterval(syncTimer);
-            }
-          }, 2000);
-
-          // Heartbeat to keep carrier proxies from dropping idle socket
-          clearInterval(pingTimer);
-          pingTimer = setInterval(() => {
-            if (STATE.ws && STATE.ws.readyState === WebSocket.OPEN) {
-              STATE.ws.send('ping');
-            }
-          }, 15000);
-        };
-
-        STATE.ws.onmessage = (event) => {
-          if (event.data === 'pong') return;
-          try {
-            const msg = JSON.parse(event.data);
-            handlePlayerMessage(msg, name);
-          } catch (e) {}
-        };
-
-        STATE.ws.onerror = () => {
-          btnJoinRoom.disabled = false;
-          btnJoinRoom.classList.remove('opacity-50');
-          joinStatusHelp.textContent = 'Connection error. Check room code.';
-          statusText.textContent = 'Failed';
-          statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-        };
-
-        STATE.ws.onclose = () => {
-          clearInterval(pingTimer);
-          clearInterval(syncTimer);
-
-          if (!playerJoinForm.classList.contains('hidden')) {
-            btnJoinRoom.disabled = false;
-            btnJoinRoom.classList.remove('opacity-50');
-            joinStatusHelp.textContent = 'Could not reach room. Verify room code.';
-          } else {
-            // Keep buzzer UI rendered and indicate reconnecting status
-            playerBuzzerStatus.textContent = 'Reconnecting to room...';
-            playerBuzzerStatus.className = 'text-sm font-bold text-yellow-400 mt-1';
-            statusIndicator.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
-
-            setTimeout(() => {
-              if (STATE.role === 'player' && (!STATE.ws || STATE.ws.readyState !== WebSocket.OPEN)) {
-                connectPlayerSocket(name, code);
-              }
-            }, 2000);
-          }
-        };
-      } catch (err) {
-        btnJoinRoom.disabled = false;
-        btnJoinRoom.classList.remove('opacity-50');
-        joinStatusHelp.textContent = 'WebSocket initialization failed.';
-        statusText.textContent = 'Failed';
-        statusIndicator.className = 'w-2 h-2 rounded-full bg-red-500';
-      }
-    }
-
-    function handlePlayerMessage(msg, myTeamName) {
-      if (msg.type === 'LOCK_STATE') {
-        if (msg.isUnlocked) {
-          unlockPlayerBuzzer();
-        } else {
-          lockPlayerBuzzer();
-        }
-      } else if (msg.type === 'BUZZ_RESULT') {
-        if (msg.teamName === myTeamName) {
-          if (msg.rank === 1) {
-            playerFeedback.textContent = '🏆 1ST PLACE BUZZ!';
-            playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
-          } else {
-            playerFeedback.textContent = `Position #${msg.rank} in queue`;
-            playerFeedback.className = 'text-center font-bold text-base text-yellow-400 min-h-[28px]';
-          }
-        }
-      }
-    }
-
-    function unlockPlayerBuzzer() {
-      STATE.isUnlocked = true;
-      STATE.hasBuzzed = false;
-
-      mainBuzzerButton.disabled = false;
-      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev-orange bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-pointer opacity-100 transition transform';
-
-      buzzerLabelText.textContent = 'BUZZ!';
-      buzzerSubtext.textContent = 'TAP NOW';
-      playerBuzzerStatus.textContent = 'Buzzer active! Press to answer!';
-      playerBuzzerStatus.className = 'text-sm font-bold text-ev-orange mt-1';
-      playerFeedback.textContent = '';
-    }
-
-    function lockPlayerBuzzer() {
-      STATE.isUnlocked = false;
-
-      mainBuzzerButton.disabled = true;
-      mainBuzzerButton.className = 'buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full border-8 border-ev bg-ev-surface shadow-2xl flex flex-col items-center justify-center text-white cursor-not-allowed opacity-40 transition transform';
-
-      buzzerLabelText.textContent = 'LOCKED';
-      buzzerSubtext.textContent = 'Waiting for host';
-      playerBuzzerStatus.textContent = 'Waiting for host to unlock next question...';
-      playerBuzzerStatus.className = 'text-sm font-bold text-gray-400 mt-1';
-    }
-
-    mainBuzzerButton.addEventListener('pointerdown', () => {
-      if (!STATE.isUnlocked || STATE.hasBuzzed) return;
-
-      STATE.hasBuzzed = true;
-      mainBuzzerButton.disabled = true;
-      mainBuzzerButton.classList.add('opacity-50');
-
-      if (navigator.vibrate) navigator.vibrate(80);
-
-      sendWs('BUZZ', {
-        name: inputPlayerName.value.trim()
-      });
-
-      playerFeedback.textContent = 'Buzz sent! Checking queue...';
-    });
-  </script>
-</body>
-</html>
+      recordingLabel.textContent = 'Game & Recording Live';
+      recordingLabel.className = 'text-xs font-bold text-red
