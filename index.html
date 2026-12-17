@@ -72,7 +72,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
           </div>
           <span class="text-lg font-bold text-white tracking-tight">I am the Quiz Host (Admin)</span>
-          <span class="text-sm text-gray-300 mt-1">Group contestants into teams, assign shared team audio, manage rounds, and export recordings.</span>
+          <span class="text-sm text-gray-300 mt-1">Group contestants into teams, assign preset or custom team audio, manage rounds, and export recordings.</span>
         </button>
 
         <button id="btnChoosePlayer" type="button" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
@@ -162,20 +162,31 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Teams, Roster & Audio Setup</h3>
-            <p class="text-xs text-gray-300">Create teams with one audio file each, then assign registered players to teams.</p>
+            <p class="text-xs text-gray-300">Create teams, pick a preset or custom audio file for each team, and assign players.</p>
           </div>
           <span id="teamSoundCount" class="text-xs bg-ev-surface-alt text-ev-orange font-bold px-3 py-1 rounded-full border border-ev">0 Teams Created</span>
         </div>
 
         <!-- Step 1: Create Team + Assign Audio -->
-        <div class="bg-ev-bg p-3.5 rounded-xl border border-ev space-y-2.5">
+        <div class="bg-ev-bg p-3.5 rounded-xl border border-ev space-y-3">
           <span class="text-[11px] font-bold uppercase tracking-wider text-ev-orange block">1. Create a Team & Assign Team Audio</span>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <div class="sm:col-span-5">
+            <div class="sm:col-span-4">
               <input type="text" id="inputCustomTeamName" placeholder="Team Name (e.g. Team Alpha)" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ev-orange">
             </div>
-            <div class="sm:col-span-5">
-              <input type="file" id="inputCustomTeamFile" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer" title="Optional: Leave blank to use fallback audio">
+            <div class="sm:col-span-3">
+              <select id="selectNewTeamPreset" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-ev-orange cursor-pointer">
+                <option value="">-- Use Fallback --</option>
+                <option value="bell">🛎️ Service Bell</option>
+                <option value="buzzer">📢 Game Show Horn</option>
+                <option value="arcade">⚡ Arcade Zap</option>
+                <option value="Iran.mp3">🛢️ Iran</option>
+                <option value="Rosebank.mp3">🌊 Rosebank</option>
+                <option value="Jackdaw.mp3">⚡ Jackdaw</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <input type="file" id="inputCustomTeamFile" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer" title="Or upload a custom file">
             </div>
             <div class="sm:col-span-2">
               <button id="btnAddTeamSound" type="button" class="w-full py-2 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition cursor-pointer">
@@ -184,7 +195,7 @@
             </div>
           </div>
 
-          <!-- Active Teams List -->
+          <!-- Active Teams List with Inline Audio Preset Dropdown -->
           <div id="teamSoundList" class="space-y-2 pt-1">
             <div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-1.5 italic">
               No teams created yet. Players will play as individuals until assigned to a team.
@@ -236,7 +247,7 @@
         <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-md">
           <div>
             <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Fallback Buzzer Sound</h3>
-            <p class="text-xs text-gray-300">Plays when a team or player has no custom audio assigned.</p>
+            <p class="text-xs text-gray-300">Plays when a team or player is set to Fallback Audio.</p>
           </div>
 
           <div class="space-y-3">
@@ -387,19 +398,28 @@
   <script>
     const WORKER_HOST = 'quiz-buzzer-relay.callun-main.workers.dev';
 
+    const PRESET_SOUNDS = [
+      { value: 'bell', label: '🛎️ Service Bell' },
+      { value: 'buzzer', label: '📢 Game Show Horn' },
+      { value: 'arcade', label: '⚡ Arcade Zap' },
+      { value: 'Iran.mp3', label: '🛢️ Iran' },
+      { value: 'Rosebank.mp3', label: '🌊 Rosebank' },
+      { value: 'Jackdaw.mp3', label: '⚡ Jackdaw' }
+    ];
+
     const STATE = {
       role: null,
       ws: null,
       roomCode: '',
-      connectedPlayers: new Set(),  // individual player names
-      playerTeams: {},              // playerName -> teamName (or null/empty for unassigned)
-      teams: {},                    // teamKey -> { name: string, fileName: string|null, buffer: AudioBuffer|null }
+      connectedPlayers: new Set(),
+      playerTeams: {},
+      teams: {},          // teamKey -> { name: string, presetValue: string, fileName: string|null, buffer: AudioBuffer|null }
       isUnlocked: false,
       unlockTime: 0,
       hasBuzzed: false,
       buzzQueue: [],
-      scores: {},                   // entityName (teamName or solo playerName) -> number
-      reactionHistory: {},          // entityName -> array of ms durations
+      scores: {},
+      reactionHistory: {},
       audioContext: null,
       defaultAudioBuffer: null,
       sessionActive: false,
@@ -456,6 +476,20 @@
       return buffer;
     }
 
+    async function resolvePresetBuffer(value) {
+      const ctx = getAudioContext();
+      if (!ctx || !value) return null;
+
+      if (value.endsWith('.mp3')) {
+        const response = await fetch(`./${encodeURIComponent(value)}`);
+        if (!response.ok) throw new Error(`File not found: ${value}`);
+        const arrayBuffer = await response.arrayBuffer();
+        return await ctx.decodeAudioData(arrayBuffer);
+      } else {
+        return generatePresetBuffer(value);
+      }
+    }
+
     function playAudioBuffer(buffer) {
       if (!buffer) return;
       const ctx = getAudioContext();
@@ -466,7 +500,6 @@
       source.start(0);
     }
 
-    // Resolves the scoring/audio entity for a given player (their assigned team, or their own name if solo)
     function getEntityForPlayer(playerName) {
       const assignedTeam = STATE.playerTeams[playerName];
       if (assignedTeam && assignedTeam.trim() !== '') {
@@ -483,7 +516,6 @@
           return STATE.teams[key].buffer;
         }
       }
-      // Fallback check if solo name matches a team name directly
       const playerKey = playerName.trim().toLowerCase();
       if (STATE.teams[playerKey] && STATE.teams[playerKey].buffer) {
         return STATE.teams[playerKey].buffer;
@@ -579,6 +611,7 @@
       const reactionSpeedTable = document.getElementById('reactionSpeedTable');
 
       const inputCustomTeamName = document.getElementById('inputCustomTeamName');
+      const selectNewTeamPreset = document.getElementById('selectNewTeamPreset');
       const inputCustomTeamFile = document.getElementById('inputCustomTeamFile');
       const btnAddTeamSound = document.getElementById('btnAddTeamSound');
       const teamSoundList = document.getElementById('teamSoundList');
@@ -622,14 +655,11 @@
         }
       }
 
-      // Compute active scoring entities (created teams + any solo unassigned players)
       function rebuildScoreEntities() {
         const activeEntities = new Set();
 
-        // Add all explicitly created teams
         Object.values(STATE.teams).forEach(t => activeEntities.add(t.name));
 
-        // Add any connected players who are NOT assigned to a team
         STATE.connectedPlayers.forEach(player => {
           const assigned = STATE.playerTeams[player];
           if (!assigned || assigned.trim() === '') {
@@ -637,7 +667,6 @@
           }
         });
 
-        // Ensure score entries exist for active entities and prune stale solo entries
         const newScores = {};
         activeEntities.forEach(entity => {
           newScores[entity] = STATE.scores[entity] !== undefined ? STATE.scores[entity] : 0;
@@ -671,7 +700,6 @@
         leaderboardList.innerHTML = '';
         sorted.forEach((entity, index) => {
           const score = STATE.scores[entity] || 0;
-          // Find members if this entity is a created team
           const members = Array.from(STATE.connectedPlayers).filter(p => STATE.playerTeams[p] === entity);
           const isTeam = !!STATE.teams[entity.toLowerCase()];
 
@@ -725,7 +753,6 @@
         });
       });
 
-      // Render connected players with team assignment dropdowns
       function renderPlayerRoster() {
         const players = Array.from(STATE.connectedPlayers);
         playerCount.textContent = players.length;
@@ -865,13 +892,11 @@
           const rank = STATE.buzzQueue.length + 1;
           const isWinner = rank === 1;
 
-          // Record reaction speed under the team (or solo player)
           if (!STATE.reactionHistory[entityName]) {
             STATE.reactionHistory[entityName] = [];
           }
           STATE.reactionHistory[entityName].push(reactionMs);
 
-          // Award point to the team (or solo player) if game is active
           if (isWinner && STATE.sessionActive) {
             STATE.scores[entityName] = (STATE.scores[entityName] || 0) + 1;
             updateLeaderboard();
@@ -972,7 +997,7 @@
         sendWs('LOCK_STATE', { isUnlocked: false });
       });
 
-      // --- GAME CONTROLS (START GAME / END GAME) ---
+      // --- GAME CONTROLS ---
       btnStartGame.addEventListener('click', () => {
         getAudioContext();
         STATE.sessionActive = true;
@@ -1195,10 +1220,7 @@
         if (value.endsWith('.mp3')) {
           activeSoundNameSpan.textContent = `Loading ${labelText}...`;
           try {
-            const response = await fetch(`./${encodeURIComponent(value)}`);
-            if (!response.ok) throw new Error('File not found');
-            const arrayBuffer = await response.arrayBuffer();
-            STATE.defaultAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
+            STATE.defaultAudioBuffer = await resolvePresetBuffer(value);
             STATE.activeSoundName = labelText;
             activeSoundNameSpan.textContent = labelText;
           } catch (err) {
@@ -1243,9 +1265,10 @@
         playAudioBuffer(STATE.defaultAudioBuffer);
       });
 
-      // Create Team & Optional Audio File
+      // Create Team & Assign Preset or Uploaded Audio
       btnAddTeamSound.addEventListener('click', async () => {
         const teamName = inputCustomTeamName.value.trim();
+        const presetVal = selectNewTeamPreset.value;
         const file = inputCustomTeamFile.files[0];
 
         if (!teamName) return alert('Enter a team name.');
@@ -1253,6 +1276,7 @@
         const key = teamName.toLowerCase();
         let decodedBuffer = null;
         let fileName = null;
+        let selectedPreset = '';
 
         if (file) {
           const ctx = getAudioContext();
@@ -1260,22 +1284,34 @@
             const arrayBuffer = await file.arrayBuffer();
             decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
             fileName = file.name;
+            selectedPreset = 'custom';
           } catch (err) {
             return alert('Error decoding audio file.');
           }
-        } else if (STATE.teams[key] && STATE.teams[key].buffer) {
-          // Preserve existing audio if updating a team name without selecting a new file
+        } else if (presetVal) {
+          try {
+            decodedBuffer = await resolvePresetBuffer(presetVal);
+            const found = PRESET_SOUNDS.find(p => p.value === presetVal);
+            fileName = found ? found.label : presetVal;
+            selectedPreset = presetVal;
+          } catch (err) {
+            return alert(`Could not load preset audio ${presetVal}. Verify file is in repo root.`);
+          }
+        } else if (STATE.teams[key]) {
           decodedBuffer = STATE.teams[key].buffer;
           fileName = STATE.teams[key].fileName;
+          selectedPreset = STATE.teams[key].presetValue || '';
         }
 
         STATE.teams[key] = {
           name: teamName,
+          presetValue: selectedPreset,
           fileName: fileName,
           buffer: decodedBuffer
         };
 
         inputCustomTeamName.value = '';
+        selectNewTeamPreset.value = '';
         inputCustomTeamFile.value = '';
 
         renderTeamsList();
@@ -1298,32 +1334,63 @@
           const entry = STATE.teams[k];
           const members = Array.from(STATE.connectedPlayers).filter(p => STATE.playerTeams[p] === entry.name);
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-surface border border-ev text-xs gap-2';
+          row.className = 'flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-ev-surface border border-ev text-xs gap-2.5';
+
+          // Build inline preset dropdown for this team
+          let optionsHtml = `<option value="" ${entry.presetValue === '' ? 'selected' : ''}>-- Fallback Audio --</option>`;
+          if (entry.presetValue === 'custom') {
+            optionsHtml += `<option value="custom" selected>📁 ${entry.fileName || 'Custom Upload'}</option>`;
+          }
+          PRESET_SOUNDS.forEach(p => {
+            const sel = (entry.presetValue === p.value) ? 'selected' : '';
+            optionsHtml += `<option value="${p.value}" ${sel}>${p.label}</option>`;
+          });
 
           row.innerHTML = `
             <div class="truncate">
               <div class="flex items-center space-x-2">
-                <span class="font-bold text-white">${entry.name}</span>
-                <span class="text-gray-400">(${entry.fileName || 'Fallback Audio'})</span>
+                <span class="font-extrabold text-sm text-white">${entry.name}</span>
               </div>
-              <span class="text-[11px] text-ev-orange block mt-0.5">
+              <span class="text-[11px] text-ev-orange block mt-0.5 truncate">
                 Members: ${members.length > 0 ? members.join(', ') : 'None assigned yet'}
               </span>
             </div>
             <div class="flex items-center space-x-2 flex-shrink-0">
-              ${entry.buffer ? '<button class="btn-test-team text-white hover:text-ev-orange font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Test</button>' : ''}
-              <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Delete</button>
+              <select class="select-team-audio bg-ev-bg border border-ev text-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ev-orange cursor-pointer">
+                ${optionsHtml}
+              </select>
+              <button class="btn-test-team text-white hover:text-ev-orange font-bold px-2.5 py-1.5 bg-ev-surface-alt rounded-lg border border-ev cursor-pointer">Test</button>
+              <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2.5 py-1.5 bg-ev-surface-alt rounded-lg border border-ev cursor-pointer">Delete</button>
             </div>
           `;
 
-          if (entry.buffer) {
-            row.querySelector('.btn-test-team').addEventListener('click', () => {
-              playAudioBuffer(entry.buffer);
-            });
-          }
+          // Handle inline dropdown change for this team's audio
+          row.querySelector('.select-team-audio').addEventListener('change', async (e) => {
+            const val = e.target.value;
+            if (val === '') {
+              STATE.teams[k].presetValue = '';
+              STATE.teams[k].fileName = null;
+              STATE.teams[k].buffer = null;
+            } else if (val !== 'custom') {
+              try {
+                const buf = await resolvePresetBuffer(val);
+                const found = PRESET_SOUNDS.find(p => p.value === val);
+                STATE.teams[k].presetValue = val;
+                STATE.teams[k].fileName = found ? found.label : val;
+                STATE.teams[k].buffer = buf;
+              } catch (err) {
+                alert(`Failed to load ${val}. Make sure the file is in your GitHub repo root.`);
+                renderTeamsList();
+              }
+            }
+          });
+
+          row.querySelector('.btn-test-team').addEventListener('click', () => {
+            const bufToTest = entry.buffer || STATE.defaultAudioBuffer || generatePresetBuffer('bell');
+            playAudioBuffer(bufToTest);
+          });
 
           row.querySelector('.btn-delete-team').addEventListener('click', () => {
-            // Unassign any players who belonged to this team
             Object.keys(STATE.playerTeams).forEach(p => {
               if (STATE.playerTeams[p] === entry.name) {
                 STATE.playerTeams[p] = '';
