@@ -72,7 +72,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
           </div>
           <span class="text-lg font-bold text-white tracking-tight">I am the Quiz Host (Admin)</span>
-          <span class="text-sm text-gray-300 mt-1">Manage game timer, score tracking, start rounds, assign custom sounds, and export recordings.</span>
+          <span class="text-sm text-gray-300 mt-1">Group contestants into teams, assign shared team audio, manage rounds, and export recordings.</span>
         </button>
 
         <button id="btnChoosePlayer" type="button" class="flex flex-col items-start p-5 rounded-2xl bg-ev-surface border border-ev hover:border-ev-orange transition text-left cursor-pointer group shadow-lg">
@@ -80,7 +80,7 @@
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
           </div>
           <span class="text-lg font-bold text-white tracking-tight">I am a Contestant (Player)</span>
-          <span class="text-sm text-gray-300 mt-1">Join with your team name and 6-digit room code to buzz in with tactile feedback.</span>
+          <span class="text-sm text-gray-300 mt-1">Join with your name and 6-digit room code to buzz in with tactile feedback.</span>
         </button>
       </div>
     </div>
@@ -99,8 +99,12 @@
         </div>
         <div class="flex items-center gap-2">
           <div class="px-5 py-2.5 bg-ev-surface-alt rounded-xl border border-ev text-center">
-            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Active Teams</span>
+            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Players</span>
             <span id="playerCount" class="text-2xl font-black text-white">0</span>
+          </div>
+          <div class="px-5 py-2.5 bg-ev-surface-alt rounded-xl border border-ev text-center">
+            <span class="text-xs text-gray-300 block font-medium uppercase tracking-wider">Teams</span>
+            <span id="teamCountBadge" class="text-2xl font-black text-ev-orange">0</span>
           </div>
         </div>
       </div>
@@ -139,8 +143,8 @@
       <div class="bg-ev-surface border border-ev rounded-2xl p-5 shadow-lg space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Leaderboard & Scoring</h3>
-            <p class="text-xs text-gray-300">Fastest buzz automatically awarded +1 point each question</p>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Team Leaderboard & Scoring</h3>
+            <p class="text-xs text-gray-300">Fastest buzz awards +1 point to that player's team</p>
           </div>
           <button id="btnResetScores" type="button" class="text-xs px-3 py-1 bg-ev-surface-alt hover:bg-gray-800 text-gray-300 hover:text-white rounded-lg border border-ev font-semibold transition cursor-pointer">
             Reset Scores
@@ -148,7 +152,56 @@
         </div>
         <div id="leaderboardList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
           <div id="emptyLeaderboardNotice" class="col-span-full text-center text-gray-400 text-xs py-3 italic">
-            Waiting for teams to connect...
+            Create teams below or wait for players to join...
+          </div>
+        </div>
+      </div>
+
+      <!-- TEAM SETUP & PLAYER ROSTER MANAGER -->
+      <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-5 shadow-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Teams, Roster & Audio Setup</h3>
+            <p class="text-xs text-gray-300">Create teams with one audio file each, then assign registered players to teams.</p>
+          </div>
+          <span id="teamSoundCount" class="text-xs bg-ev-surface-alt text-ev-orange font-bold px-3 py-1 rounded-full border border-ev">0 Teams Created</span>
+        </div>
+
+        <!-- Step 1: Create Team + Assign Audio -->
+        <div class="bg-ev-bg p-3.5 rounded-xl border border-ev space-y-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-ev-orange block">1. Create a Team & Assign Team Audio</span>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-5">
+              <input type="text" id="inputCustomTeamName" placeholder="Team Name (e.g. Team Alpha)" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ev-orange">
+            </div>
+            <div class="sm:col-span-5">
+              <input type="file" id="inputCustomTeamFile" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer" title="Optional: Leave blank to use fallback audio">
+            </div>
+            <div class="sm:col-span-2">
+              <button id="btnAddTeamSound" type="button" class="w-full py-2 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition cursor-pointer">
+                + Create
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Teams List -->
+          <div id="teamSoundList" class="space-y-2 pt-1">
+            <div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-1.5 italic">
+              No teams created yet. Players will play as individuals until assigned to a team.
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Assign Connected Players to Teams -->
+        <div class="bg-ev-bg p-3.5 rounded-xl border border-ev space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-ev-orange block">2. Assign Registered Players to Teams</span>
+            <span id="rosterCountLabel" class="text-[11px] text-gray-400 font-semibold">0 Connected</span>
+          </div>
+          <div id="playerRosterList" class="space-y-2">
+            <div id="emptyRosterNotice" class="text-center text-gray-400 text-xs py-2 italic">
+              Waiting for contestants to connect with the room code...
+            </div>
           </div>
         </div>
       </div>
@@ -183,7 +236,7 @@
         <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-md">
           <div>
             <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Fallback Buzzer Sound</h3>
-            <p class="text-xs text-gray-300">Plays when a team has no custom sound assigned.</p>
+            <p class="text-xs text-gray-300">Plays when a team or player has no custom audio assigned.</p>
           </div>
 
           <div class="space-y-3">
@@ -219,7 +272,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ev pb-3">
           <div>
             <span class="text-xs font-black uppercase tracking-widest text-ev-orange">Game Concluded</span>
-            <h3 class="text-xl font-black text-white uppercase tracking-tight">Final Scores & Reaction Metrics</h3>
+            <h3 class="text-xl font-black text-white uppercase tracking-tight">Final Team Scores & Reaction Metrics</h3>
           </div>
           <div class="bg-ev-surface-alt px-4 py-2 rounded-xl border border-ev-orange flex items-center gap-3">
             <span class="text-2xl">⚡</span>
@@ -231,37 +284,6 @@
         </div>
 
         <div id="reactionSpeedTable" class="space-y-2"></div>
-      </div>
-
-      <!-- Team Custom Audio Manager -->
-      <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-4 shadow-lg">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Team Custom Audio Sounds</h3>
-            <p class="text-xs text-gray-300">Assign individual sound clips to specific team names.</p>
-          </div>
-          <span id="teamSoundCount" class="text-xs bg-ev-surface-alt text-ev-orange font-bold px-3 py-1 rounded-full border border-ev">0 Assigned</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-ev-bg p-3 rounded-xl border border-ev">
-          <div class="sm:col-span-5">
-            <input type="text" id="inputCustomTeamName" placeholder="Exact Team Name (e.g. Brainiacs)" class="w-full bg-ev-surface border border-ev text-white rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ev-orange">
-          </div>
-          <div class="sm:col-span-5">
-            <input type="file" id="inputCustomTeamFile" accept="audio/*" class="block w-full text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-ev-surface-alt file:text-white cursor-pointer">
-          </div>
-          <div class="sm:col-span-2">
-            <button id="btnAddTeamSound" type="button" class="w-full py-2 bg-ev-orange hover:bg-orange-500 text-white font-bold text-xs rounded-lg transition cursor-pointer">
-              + Assign
-            </button>
-          </div>
-        </div>
-
-        <div id="teamSoundList" class="space-y-2">
-          <div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-2 italic">
-            No team-specific sounds assigned. All teams will play the default fallback sound.
-          </div>
-        </div>
       </div>
 
       <!-- Export Card -->
@@ -285,8 +307,8 @@
         <h2 class="text-xl font-extrabold text-white text-center uppercase tracking-tight">Join Quiz Room</h2>
         
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Your Team Name</label>
-          <input type="text" id="inputPlayerName" placeholder="e.g. Brainiacs" class="w-full bg-ev-bg border border-ev text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-ev-orange">
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">Your Name</label>
+          <input type="text" id="inputPlayerName" placeholder="e.g. Callum" class="w-full bg-ev-bg border border-ev text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-ev-orange">
         </div>
 
         <div>
@@ -302,11 +324,14 @@
       </div>
 
       <div id="playerBuzzerView" class="hidden flex flex-col items-center space-y-6">
-        <div class="text-center">
+        <div class="text-center space-y-1">
           <div class="flex items-center justify-center gap-3">
             <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Room <span id="playerConnectedCode" class="font-mono text-white font-black text-sm">------</span></span>
             <span class="text-gray-600">•</span>
             <span class="text-xs uppercase tracking-widest text-ev-orange font-bold">Score: <span id="playerScoreDisplay" class="text-white font-mono font-black text-sm">0</span></span>
+          </div>
+          <div id="playerTeamPill" class="inline-block px-3 py-0.5 rounded-full bg-ev-surface-alt border border-ev text-xs font-bold text-gray-300">
+            Playing Solo
           </div>
           <p id="playerBuzzerStatus" class="text-sm font-bold text-ev-orange mt-1">Waiting for host...</p>
         </div>
@@ -325,13 +350,13 @@
         <div class="text-center space-y-1">
           <span class="text-xs font-black uppercase tracking-widest text-ev-orange">Final Results</span>
           <h2 class="text-2xl font-black text-white uppercase tracking-tight">Game Concluded</h2>
-          <p class="text-xs text-gray-300">Final scores & reaction times across all teams</p>
+          <p class="text-xs text-gray-300">Final team scores & reaction times</p>
         </div>
 
-        <!-- Personal Performance Highlight Banner -->
+        <!-- Personal/Team Performance Highlight Banner -->
         <div id="playerPersonalCard" class="p-4 rounded-xl bg-ev-surface-alt border border-ev flex items-center justify-between">
           <div>
-            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Your Final Standing</span>
+            <span id="playerStandingLabel" class="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Your Final Standing</span>
             <span id="playerFinalRank" class="text-xl font-black text-white">#1</span>
           </div>
           <div class="text-right">
@@ -351,7 +376,7 @@
 
         <!-- Full Breakdown List -->
         <div class="space-y-2">
-          <h3 class="text-xs font-black uppercase tracking-wider text-gray-400">Team Standings & Reaction Speeds</h3>
+          <h3 class="text-xs font-black uppercase tracking-wider text-gray-400">Standings & Reaction Speeds</h3>
           <div id="playerMetricsTable" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
       </div>
@@ -366,21 +391,23 @@
       role: null,
       ws: null,
       roomCode: '',
-      connectedTeams: new Set(),
+      connectedPlayers: new Set(),  // individual player names
+      playerTeams: {},              // playerName -> teamName (or null/empty for unassigned)
+      teams: {},                    // teamKey -> { name: string, fileName: string|null, buffer: AudioBuffer|null }
       isUnlocked: false,
       unlockTime: 0,
       hasBuzzed: false,
       buzzQueue: [],
-      scores: {},
-      reactionHistory: {},
+      scores: {},                   // entityName (teamName or solo playerName) -> number
+      reactionHistory: {},          // entityName -> array of ms durations
       audioContext: null,
       defaultAudioBuffer: null,
-      teamAudioBuffers: {},
       sessionActive: false,
       sessionStartTime: 0,
       sessionTimerInterval: null,
       sessionEvents: [],
-      pingInterval: null
+      pingInterval: null,
+      myAssignedTeam: null
     };
 
     let wakeLock = null;
@@ -439,11 +466,27 @@
       source.start(0);
     }
 
-    function getBufferForTeam(teamName) {
-      if (!teamName) return STATE.defaultAudioBuffer;
-      const key = teamName.trim().toLowerCase();
-      if (STATE.teamAudioBuffers[key] && STATE.teamAudioBuffers[key].buffer) {
-        return STATE.teamAudioBuffers[key].buffer;
+    // Resolves the scoring/audio entity for a given player (their assigned team, or their own name if solo)
+    function getEntityForPlayer(playerName) {
+      const assignedTeam = STATE.playerTeams[playerName];
+      if (assignedTeam && assignedTeam.trim() !== '') {
+        return assignedTeam.trim();
+      }
+      return playerName;
+    }
+
+    function getBufferForPlayer(playerName) {
+      const assignedTeam = STATE.playerTeams[playerName];
+      if (assignedTeam) {
+        const key = assignedTeam.trim().toLowerCase();
+        if (STATE.teams[key] && STATE.teams[key].buffer) {
+          return STATE.teams[key].buffer;
+        }
+      }
+      // Fallback check if solo name matches a team name directly
+      const playerKey = playerName.trim().toLowerCase();
+      if (STATE.teams[playerKey] && STATE.teams[playerKey].buffer) {
+        return STATE.teams[playerKey].buffer;
       }
       return STATE.defaultAudioBuffer;
     }
@@ -507,6 +550,7 @@
       const playerScreen = document.getElementById('playerScreen');
       const displayRoomCode = document.getElementById('displayRoomCode');
       const playerCount = document.getElementById('playerCount');
+      const teamCountBadge = document.getElementById('teamCountBadge');
       const buzzerQueueList = document.getElementById('buzzerQueueList');
       const leaderboardList = document.getElementById('leaderboardList');
       const btnResetScores = document.getElementById('btnResetScores');
@@ -539,10 +583,13 @@
       const btnAddTeamSound = document.getElementById('btnAddTeamSound');
       const teamSoundList = document.getElementById('teamSoundList');
       const teamSoundCount = document.getElementById('teamSoundCount');
+      const playerRosterList = document.getElementById('playerRosterList');
+      const rosterCountLabel = document.getElementById('rosterCountLabel');
 
       const playerJoinForm = document.getElementById('playerJoinForm');
       const playerBuzzerView = document.getElementById('playerBuzzerView');
       const playerGameOverView = document.getElementById('playerGameOverView');
+      const playerStandingLabel = document.getElementById('playerStandingLabel');
       const playerFinalRank = document.getElementById('playerFinalRank');
       const playerFinalScore = document.getElementById('playerFinalScore');
       const playerFastestOverallText = document.getElementById('playerFastestOverallText');
@@ -556,6 +603,7 @@
       const buzzerLabelText = document.getElementById('buzzerLabelText');
       const buzzerSubtext = document.getElementById('buzzerSubtext');
       const playerConnectedCode = document.getElementById('playerConnectedCode');
+      const playerTeamPill = document.getElementById('playerTeamPill');
       const playerBuzzerStatus = document.getElementById('playerBuzzerStatus');
       const playerFeedback = document.getElementById('playerFeedback');
       const playerScoreDisplay = document.getElementById('playerScoreDisplay');
@@ -574,28 +622,72 @@
         }
       }
 
+      // Compute active scoring entities (created teams + any solo unassigned players)
+      function rebuildScoreEntities() {
+        const activeEntities = new Set();
+
+        // Add all explicitly created teams
+        Object.values(STATE.teams).forEach(t => activeEntities.add(t.name));
+
+        // Add any connected players who are NOT assigned to a team
+        STATE.connectedPlayers.forEach(player => {
+          const assigned = STATE.playerTeams[player];
+          if (!assigned || assigned.trim() === '') {
+            activeEntities.add(player);
+          }
+        });
+
+        // Ensure score entries exist for active entities and prune stale solo entries
+        const newScores = {};
+        activeEntities.forEach(entity => {
+          newScores[entity] = STATE.scores[entity] !== undefined ? STATE.scores[entity] : 0;
+          if (!STATE.reactionHistory[entity]) {
+            STATE.reactionHistory[entity] = [];
+          }
+        });
+
+        STATE.scores = newScores;
+        teamCountBadge.textContent = Object.keys(STATE.teams).length;
+      }
+
+      function syncFullStateToPlayers() {
+        rebuildScoreEntities();
+        updateLeaderboard();
+        sendWs('STATE_SYNC', {
+          scores: STATE.scores,
+          playerTeams: STATE.playerTeams
+        });
+      }
+
       function updateLeaderboard() {
-        const teams = Object.keys(STATE.scores);
-        if (teams.length === 0) {
-          leaderboardList.innerHTML = '<div id="emptyLeaderboardNotice" class="col-span-full text-center text-gray-400 text-xs py-3 italic">Waiting for teams to connect...</div>';
+        const entities = Object.keys(STATE.scores);
+        if (entities.length === 0) {
+          leaderboardList.innerHTML = '<div id="emptyLeaderboardNotice" class="col-span-full text-center text-gray-400 text-xs py-3 italic">Create teams below or wait for players to join...</div>';
           return;
         }
 
-        const sorted = teams.sort((a, b) => (STATE.scores[b] || 0) - (STATE.scores[a] || 0));
+        const sorted = entities.sort((a, b) => (STATE.scores[b] || 0) - (STATE.scores[a] || 0));
 
         leaderboardList.innerHTML = '';
-        sorted.forEach((team, index) => {
-          const score = STATE.scores[team] || 0;
+        sorted.forEach((entity, index) => {
+          const score = STATE.scores[entity] || 0;
+          // Find members if this entity is a created team
+          const members = Array.from(STATE.connectedPlayers).filter(p => STATE.playerTeams[p] === entity);
+          const isTeam = !!STATE.teams[entity.toLowerCase()];
+
           const div = document.createElement('div');
           div.className = 'flex items-center justify-between p-3 rounded-xl bg-ev-bg border border-ev';
           div.innerHTML = `
             <div class="flex items-center space-x-2.5 truncate">
-              <span class="w-5 h-5 rounded-md flex items-center justify-center font-mono font-black text-xs ${
+              <span class="w-5 h-5 rounded-md flex items-center justify-center font-mono font-black text-xs flex-shrink-0 ${
                 index === 0 && score > 0 ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-400'
               }">${index + 1}</span>
-              <span class="font-bold text-sm text-white truncate">${team}</span>
+              <div class="truncate">
+                <span class="font-bold text-sm text-white truncate block">${entity}</span>
+                ${isTeam ? `<span class="text-[10px] text-gray-400 block truncate">${members.length > 0 ? members.join(', ') : 'No players assigned'}</span>` : '<span class="text-[10px] text-gray-500 block">Solo Player</span>'}
+              </div>
             </div>
-            <div class="flex items-center space-x-1.5 pl-2">
+            <div class="flex items-center space-x-1.5 pl-2 flex-shrink-0">
               <button class="btn-sub-point w-6 h-6 rounded bg-ev-surface hover:bg-gray-700 text-gray-300 text-xs font-bold transition flex items-center justify-center border border-ev cursor-pointer">-</button>
               <span class="font-mono font-black text-sm text-ev-orange px-1.5">${score}</span>
               <button class="btn-add-point w-6 h-6 rounded bg-ev-surface hover:bg-gray-700 text-gray-300 text-xs font-bold transition flex items-center justify-center border border-ev cursor-pointer">+</button>
@@ -603,29 +695,83 @@
           `;
 
           div.querySelector('.btn-add-point').addEventListener('click', () => {
-            adjustScore(team, 1);
+            adjustScore(entity, 1);
           });
           div.querySelector('.btn-sub-point').addEventListener('click', () => {
-            adjustScore(team, -1);
+            adjustScore(entity, -1);
           });
 
           leaderboardList.appendChild(div);
         });
       }
 
-      function adjustScore(team, delta) {
-        STATE.scores[team] = Math.max(0, (STATE.scores[team] || 0) + delta);
+      function adjustScore(entity, delta) {
+        STATE.scores[entity] = Math.max(0, (STATE.scores[entity] || 0) + delta);
         updateLeaderboard();
-        sendWs('SCORES_UPDATE', { scores: STATE.scores });
+        sendWs('STATE_SYNC', {
+          scores: STATE.scores,
+          playerTeams: STATE.playerTeams
+        });
       }
 
       btnResetScores.addEventListener('click', () => {
-        Object.keys(STATE.scores).forEach(team => {
-          STATE.scores[team] = 0;
+        Object.keys(STATE.scores).forEach(entity => {
+          STATE.scores[entity] = 0;
         });
         updateLeaderboard();
-        sendWs('SCORES_UPDATE', { scores: STATE.scores });
+        sendWs('STATE_SYNC', {
+          scores: STATE.scores,
+          playerTeams: STATE.playerTeams
+        });
       });
+
+      // Render connected players with team assignment dropdowns
+      function renderPlayerRoster() {
+        const players = Array.from(STATE.connectedPlayers);
+        playerCount.textContent = players.length;
+        rosterCountLabel.textContent = `${players.length} Connected`;
+
+        if (players.length === 0) {
+          playerRosterList.innerHTML = '<div id="emptyRosterNotice" class="text-center text-gray-400 text-xs py-2 italic">Waiting for contestants to connect with the room code...</div>';
+          return;
+        }
+
+        const teamList = Object.values(STATE.teams);
+        playerRosterList.innerHTML = '';
+
+        players.forEach(playerName => {
+          const currentTeam = STATE.playerTeams[playerName] || '';
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-surface border border-ev text-xs gap-2';
+
+          let optionsHtml = `<option value="">-- Unassigned (Solo) --</option>`;
+          teamList.forEach(t => {
+            const selected = (currentTeam === t.name) ? 'selected' : '';
+            optionsHtml += `<option value="${t.name}" ${selected}>${t.name}</option>`;
+          });
+
+          row.innerHTML = `
+            <div class="flex items-center space-x-2 truncate">
+              <span class="w-2 h-2 rounded-full bg-green-500 inline-block flex-shrink-0"></span>
+              <span class="font-bold text-white truncate">${playerName}</span>
+            </div>
+            <div class="flex items-center space-x-2 flex-shrink-0">
+              <select class="select-player-team bg-ev-bg border border-ev text-white rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ev-orange cursor-pointer">
+                ${optionsHtml}
+              </select>
+            </div>
+          `;
+
+          row.querySelector('.select-player-team').addEventListener('change', (e) => {
+            const chosenTeam = e.target.value;
+            STATE.playerTeams[playerName] = chosenTeam;
+            renderTeamsList();
+            syncFullStateToPlayers();
+          });
+
+          playerRosterList.appendChild(row);
+        });
+      }
 
       btnChooseHost.addEventListener('click', () => {
         getAudioContext();
@@ -693,53 +839,61 @@
 
       function handleHostMessage(msg) {
         if (msg.type === 'PLAYER_JOIN') {
-          const team = msg.name;
-          STATE.connectedTeams.add(team);
-          playerCount.textContent = STATE.connectedTeams.size;
-
-          if (STATE.scores[team] === undefined) {
-            STATE.scores[team] = 0;
-          }
-          if (!STATE.reactionHistory[team]) {
-            STATE.reactionHistory[team] = [];
+          const player = msg.name;
+          STATE.connectedPlayers.add(player);
+          if (STATE.playerTeams[player] === undefined) {
+            STATE.playerTeams[player] = '';
           }
 
-          updateLeaderboard();
+          renderPlayerRoster();
+          renderTeamsList();
+          syncFullStateToPlayers();
           sendWs('LOCK_STATE', { isUnlocked: STATE.isUnlocked });
-          sendWs('SCORES_UPDATE', { scores: STATE.scores });
         } else if (msg.type === 'BUZZ') {
           if (!STATE.isUnlocked) return;
 
           const now = Date.now();
-          const teamName = msg.name || 'Anonymous';
+          const playerName = msg.name || 'Anonymous';
+          const entityName = getEntityForPlayer(playerName);
+          const isAssignedToTeam = (entityName !== playerName);
           const reactionMs = Math.max(0, now - STATE.unlockTime);
           const sessionOffsetMs = STATE.sessionActive ? (now - STATE.sessionStartTime) : 0;
 
-          const soundToPlay = getBufferForTeam(teamName);
+          const soundToPlay = getBufferForPlayer(playerName);
           playAudioBuffer(soundToPlay);
 
           const rank = STATE.buzzQueue.length + 1;
           const isWinner = rank === 1;
 
-          if (!STATE.reactionHistory[teamName]) {
-            STATE.reactionHistory[teamName] = [];
+          // Record reaction speed under the team (or solo player)
+          if (!STATE.reactionHistory[entityName]) {
+            STATE.reactionHistory[entityName] = [];
           }
-          STATE.reactionHistory[teamName].push(reactionMs);
+          STATE.reactionHistory[entityName].push(reactionMs);
 
+          // Award point to the team (or solo player) if game is active
           if (isWinner && STATE.sessionActive) {
-            STATE.scores[teamName] = (STATE.scores[teamName] || 0) + 1;
+            STATE.scores[entityName] = (STATE.scores[entityName] || 0) + 1;
             updateLeaderboard();
-            sendWs('SCORES_UPDATE', { scores: STATE.scores });
+            sendWs('STATE_SYNC', {
+              scores: STATE.scores,
+              playerTeams: STATE.playerTeams
+            });
           }
+
+          const teamKey = entityName.trim().toLowerCase();
+          const hasCustomTeamAudio = !!(STATE.teams[teamKey] && STATE.teams[teamKey].buffer);
 
           const buzzRecord = {
-            name: teamName,
+            playerName: playerName,
+            entityName: entityName,
+            isAssignedToTeam: isAssignedToTeam,
             timestamp: now,
             reactionMs: reactionMs,
             offsetMs: sessionOffsetMs,
             rank: rank,
             isWinner: isWinner,
-            hasCustomAudio: !!(STATE.teamAudioBuffers[teamName.trim().toLowerCase()])
+            hasCustomAudio: hasCustomTeamAudio
           };
           STATE.buzzQueue.push(buzzRecord);
 
@@ -753,7 +907,8 @@
           renderQueue();
 
           sendWs('BUZZ_RESULT', {
-            teamName: teamName,
+            playerName: playerName,
+            entityName: entityName,
             rank: rank,
             reactionMs: reactionMs
           });
@@ -776,20 +931,24 @@
               : 'bg-ev-bg border-ev'
           }`;
 
+          const displayTitle = item.isAssignedToTeam
+            ? `${item.playerName} <span class="text-gray-300 font-semibold">(${item.entityName})</span>`
+            : item.playerName;
+
           row.innerHTML = `
             <div class="flex items-center space-x-3">
               <span class="w-7 h-7 flex items-center justify-center rounded-full font-black text-xs ${
                 isFirst ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-300'
               }">${item.rank}</span>
               <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${item.name}</span>
-                  ${isFirst ? '<span class="text-[10px] bg-ev-orange text-white font-black px-1.5 py-0.5 rounded uppercase tracking-wider">+1 POINT</span>' : ''}
-                  ${item.hasCustomAudio ? '<span class="text-[10px] text-white bg-ev-surface px-1.5 py-0.5 rounded border border-ev font-semibold">Custom Audio</span>' : ''}
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-sm ${isFirst ? 'text-ev-orange text-base' : 'text-white'}">${displayTitle}</span>
+                  ${isFirst ? `<span class="text-[10px] bg-ev-orange text-white font-black px-1.5 py-0.5 rounded uppercase tracking-wider">+1 PT ${item.isAssignedToTeam ? 'TO ' + item.entityName : ''}</span>` : ''}
+                  ${item.hasCustomAudio ? '<span class="text-[10px] text-white bg-ev-surface px-1.5 py-0.5 rounded border border-ev font-semibold">Team Audio</span>' : ''}
                 </div>
               </div>
             </div>
-            <div class="text-right">
+            <div class="text-right flex-shrink-0 pl-2">
               <span class="font-mono text-xs ${isFirst ? 'text-emerald-400 font-black' : 'text-gray-300 font-bold'}">${(item.reactionMs / 1000).toFixed(3)}s</span>
               <span class="block text-[10px] text-gray-400 uppercase font-medium">reaction</span>
             </div>
@@ -875,35 +1034,40 @@
       });
 
       function calculateFinalMetrics() {
-        const teams = Object.keys(STATE.scores);
+        rebuildScoreEntities();
+        const entities = Object.keys(STATE.scores);
         const metrics = [];
         let overallFastestTime = Infinity;
-        let overallFastestTeam = null;
+        let overallFastestEntity = null;
 
-        teams.forEach(team => {
-          const times = STATE.reactionHistory[team] || [];
+        entities.forEach(entity => {
+          const times = STATE.reactionHistory[entity] || [];
+          const members = Array.from(STATE.connectedPlayers).filter(p => STATE.playerTeams[p] === entity);
+
           if (times.length > 0) {
             const min = Math.min(...times);
             const avg = times.reduce((a, b) => a + b, 0) / times.length;
             metrics.push({
-              team: team,
+              team: entity,
+              members: members,
               bestMs: min,
               avgMs: avg,
               totalBuzzes: times.length,
-              score: STATE.scores[team] || 0
+              score: STATE.scores[entity] || 0
             });
 
             if (min < overallFastestTime) {
               overallFastestTime = min;
-              overallFastestTeam = team;
+              overallFastestEntity = entity;
             }
           } else {
             metrics.push({
-              team: team,
+              team: entity,
+              members: members,
               bestMs: null,
               avgMs: null,
               totalBuzzes: 0,
-              score: STATE.scores[team] || 0
+              score: STATE.scores[entity] || 0
             });
           }
         });
@@ -915,7 +1079,8 @@
 
         return {
           rankings: metrics,
-          overallFastestTeam: overallFastestTeam,
+          playerTeams: STATE.playerTeams,
+          overallFastestTeam: overallFastestEntity,
           overallFastestTime: overallFastestTime !== Infinity ? overallFastestTime : null
         };
       }
@@ -935,13 +1100,15 @@
             isWinner ? 'bg-ev-surface-alt border-ev-orange shadow-md' : 'bg-ev-bg border-ev'
           } gap-2`;
 
+          const memberLabel = m.members && m.members.length > 0 ? ` (${m.members.join(', ')})` : '';
+
           row.innerHTML = `
             <div class="flex items-center space-x-3">
               <span class="w-6 h-6 rounded-full flex items-center justify-center font-mono font-black text-xs ${
                 isWinner ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-400'
               }">${idx + 1}</span>
               <div>
-                <span class="font-black text-sm text-white">${m.team}</span>
+                <span class="font-black text-sm text-white">${m.team}<span class="font-normal text-xs text-gray-400">${memberLabel}</span></span>
                 <span class="text-xs text-gray-400 block">${m.totalBuzzes} buzz${m.totalBuzzes === 1 ? '' : 'es'} | Final Score: <span class="text-ev-orange font-bold">${m.score} pts</span></span>
               </div>
             </div>
@@ -966,7 +1133,7 @@
         resultsCard.classList.remove('hidden');
       }
 
-      function displayPlayerEndGameResults(data, myTeamName) {
+      function displayPlayerEndGameResults(data, myPlayerName) {
         playerBuzzerView.classList.add('hidden');
         playerGameOverView.classList.remove('hidden');
 
@@ -976,28 +1143,31 @@
           playerFastestOverallText.textContent = 'None recorded';
         }
 
-        const myIdx = data.rankings.findIndex(r => r.team.toLowerCase() === myTeamName.toLowerCase());
+        const myEntity = (data.playerTeams && data.playerTeams[myPlayerName]) ? data.playerTeams[myPlayerName] : myPlayerName;
+        const myIdx = data.rankings.findIndex(r => r.team.toLowerCase() === myEntity.toLowerCase());
+
         if (myIdx !== -1) {
           const myStats = data.rankings[myIdx];
+          playerStandingLabel.textContent = myEntity !== myPlayerName ? `${myEntity} Standing` : 'Your Final Standing';
           playerFinalRank.textContent = `#${myIdx + 1} of ${data.rankings.length}`;
           playerFinalScore.textContent = `${myStats.score} pts`;
         }
 
         playerMetricsTable.innerHTML = '';
         data.rankings.forEach((m, idx) => {
-          const isMe = m.team.toLowerCase() === myTeamName.toLowerCase();
+          const isMyEntity = m.team.toLowerCase() === myEntity.toLowerCase();
           const card = document.createElement('div');
           card.className = `p-3 rounded-xl border flex items-center justify-between text-xs ${
-            isMe ? 'bg-ev-surface-alt border-ev-orange' : 'bg-ev-bg border-ev'
+            isMyEntity ? 'bg-ev-surface-alt border-ev-orange' : 'bg-ev-bg border-ev'
           }`;
 
           card.innerHTML = `
             <div class="flex items-center space-x-2.5 truncate pr-2">
-              <span class="w-5 h-5 rounded-md flex items-center justify-center font-mono font-black text-[11px] ${
+              <span class="w-5 h-5 rounded-md flex items-center justify-center font-mono font-black text-[11px] flex-shrink-0 ${
                 idx === 0 ? 'bg-ev-orange text-white' : 'bg-ev-surface text-gray-400'
               }">${idx + 1}</span>
               <div class="truncate">
-                <span class="font-extrabold ${isMe ? 'text-ev-orange' : 'text-white'} truncate block">${m.team} ${isMe ? '(You)' : ''}</span>
+                <span class="font-extrabold ${isMyEntity ? 'text-ev-orange' : 'text-white'} truncate block">${m.team} ${isMyEntity ? '(Your Team)' : ''}</span>
                 <span class="text-[10px] text-gray-400 font-mono">Best: ${m.bestMs !== null ? (m.bestMs / 1000).toFixed(3) + 's' : '--'}</span>
               </div>
             </div>
@@ -1073,65 +1243,96 @@
         playAudioBuffer(STATE.defaultAudioBuffer);
       });
 
+      // Create Team & Optional Audio File
       btnAddTeamSound.addEventListener('click', async () => {
         const teamName = inputCustomTeamName.value.trim();
         const file = inputCustomTeamFile.files[0];
 
         if (!teamName) return alert('Enter a team name.');
-        if (!file) return alert('Select an audio file.');
 
-        const ctx = getAudioContext();
-        try {
-          const arrayBuffer = await file.arrayBuffer();
-          const decoded = await ctx.decodeAudioData(arrayBuffer);
-          const key = teamName.toLowerCase();
+        const key = teamName.toLowerCase();
+        let decodedBuffer = null;
+        let fileName = null;
 
-          STATE.teamAudioBuffers[key] = {
-            name: teamName,
-            fileName: file.name,
-            buffer: decoded
-          };
-
-          inputCustomTeamName.value = '';
-          inputCustomTeamFile.value = '';
-          renderTeamAudioList();
-        } catch (err) {
-          alert('Error decoding audio.');
+        if (file) {
+          const ctx = getAudioContext();
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
+            fileName = file.name;
+          } catch (err) {
+            return alert('Error decoding audio file.');
+          }
+        } else if (STATE.teams[key] && STATE.teams[key].buffer) {
+          // Preserve existing audio if updating a team name without selecting a new file
+          decodedBuffer = STATE.teams[key].buffer;
+          fileName = STATE.teams[key].fileName;
         }
+
+        STATE.teams[key] = {
+          name: teamName,
+          fileName: fileName,
+          buffer: decodedBuffer
+        };
+
+        inputCustomTeamName.value = '';
+        inputCustomTeamFile.value = '';
+
+        renderTeamsList();
+        renderPlayerRoster();
+        syncFullStateToPlayers();
       });
 
-      function renderTeamAudioList() {
-        const keys = Object.keys(STATE.teamAudioBuffers);
-        teamSoundCount.textContent = `${keys.length} Assigned`;
+      function renderTeamsList() {
+        const keys = Object.keys(STATE.teams);
+        teamSoundCount.textContent = `${keys.length} Team${keys.length === 1 ? '' : 's'} Created`;
+        teamCountBadge.textContent = keys.length;
 
         if (keys.length === 0) {
-          teamSoundList.innerHTML = '<div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-2 italic">No team-specific sounds assigned. All teams will play the default fallback sound.</div>';
+          teamSoundList.innerHTML = '<div id="emptyTeamNotice" class="text-center text-gray-400 text-xs py-1.5 italic">No teams created yet. Players will play as individuals until assigned to a team.</div>';
           return;
         }
 
         teamSoundList.innerHTML = '';
         keys.forEach(k => {
-          const entry = STATE.teamAudioBuffers[k];
+          const entry = STATE.teams[k];
+          const members = Array.from(STATE.connectedPlayers).filter(p => STATE.playerTeams[p] === entry.name);
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-bg border border-ev text-xs';
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-ev-surface border border-ev text-xs gap-2';
+
           row.innerHTML = `
-            <div class="flex items-center space-x-2">
-              <span class="font-bold text-white">${entry.name}</span>
-              <span class="text-gray-400">(${entry.fileName})</span>
+            <div class="truncate">
+              <div class="flex items-center space-x-2">
+                <span class="font-bold text-white">${entry.name}</span>
+                <span class="text-gray-400">(${entry.fileName || 'Fallback Audio'})</span>
+              </div>
+              <span class="text-[11px] text-ev-orange block mt-0.5">
+                Members: ${members.length > 0 ? members.join(', ') : 'None assigned yet'}
+              </span>
             </div>
-            <div class="flex items-center space-x-2">
-              <button class="btn-test-team text-white hover:text-ev-orange font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Test</button>
-              <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Remove</button>
+            <div class="flex items-center space-x-2 flex-shrink-0">
+              ${entry.buffer ? '<button class="btn-test-team text-white hover:text-ev-orange font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Test</button>' : ''}
+              <button class="btn-delete-team text-red-400 hover:text-red-300 font-bold px-2 py-1 bg-ev-surface-alt rounded border border-ev cursor-pointer">Delete</button>
             </div>
           `;
 
-          row.querySelector('.btn-test-team').addEventListener('click', () => {
-            playAudioBuffer(entry.buffer);
-          });
+          if (entry.buffer) {
+            row.querySelector('.btn-test-team').addEventListener('click', () => {
+              playAudioBuffer(entry.buffer);
+            });
+          }
 
           row.querySelector('.btn-delete-team').addEventListener('click', () => {
-            delete STATE.teamAudioBuffers[k];
-            renderTeamAudioList();
+            // Unassign any players who belonged to this team
+            Object.keys(STATE.playerTeams).forEach(p => {
+              if (STATE.playerTeams[p] === entry.name) {
+                STATE.playerTeams[p] = '';
+              }
+            });
+            delete STATE.teams[k];
+            renderTeamsList();
+            renderPlayerRoster();
+            syncFullStateToPlayers();
           });
 
           teamSoundList.appendChild(row);
@@ -1179,7 +1380,7 @@
         const name = inputPlayerName.value.trim();
         const code = inputRoomCode.value.trim();
 
-        if (!name) return alert('Enter your team name');
+        if (!name) return alert('Enter your name');
         if (code.length !== 6) return alert('Enter 6-digit room code');
 
         STATE.roomCode = code;
@@ -1277,22 +1478,35 @@
         }
       }
 
-      function handlePlayerMessage(msg, myTeamName) {
+      function handlePlayerMessage(msg, myPlayerName) {
         if (msg.type === 'LOCK_STATE') {
           if (msg.isUnlocked) {
             unlockPlayerBuzzer();
           } else {
             lockPlayerBuzzer();
           }
-        } else if (msg.type === 'SCORES_UPDATE') {
-          if (msg.scores && msg.scores[myTeamName] !== undefined) {
-            playerScoreDisplay.textContent = msg.scores[myTeamName];
+        } else if (msg.type === 'STATE_SYNC') {
+          const assignedTeam = (msg.playerTeams && msg.playerTeams[myPlayerName]) ? msg.playerTeams[myPlayerName] : '';
+          STATE.myAssignedTeam = assignedTeam;
+
+          if (assignedTeam) {
+            playerTeamPill.textContent = `Team: ${assignedTeam}`;
+            playerTeamPill.className = 'inline-block px-3 py-0.5 rounded-full bg-ev-surface-alt border border-ev-orange text-xs font-bold text-ev-orange';
+          } else {
+            playerTeamPill.textContent = 'Playing Solo';
+            playerTeamPill.className = 'inline-block px-3 py-0.5 rounded-full bg-ev-surface-alt border border-ev text-xs font-bold text-gray-300';
+          }
+
+          const entityToScore = assignedTeam || myPlayerName;
+          if (msg.scores && msg.scores[entityToScore] !== undefined) {
+            playerScoreDisplay.textContent = msg.scores[entityToScore];
           }
         } else if (msg.type === 'BUZZ_RESULT') {
-          if (msg.teamName === myTeamName) {
+          if (msg.playerName === myPlayerName) {
             const sec = (msg.reactionMs / 1000).toFixed(3);
+            const targetLabel = (msg.entityName !== myPlayerName) ? ` FOR ${msg.entityName.toUpperCase()}` : '';
             if (msg.rank === 1) {
-              playerFeedback.textContent = `🏆 1ST PLACE BUZZ! (${sec}s) +1 PT`;
+              playerFeedback.textContent = `🏆 1ST PLACE BUZZ! (${sec}s) +1 PT${targetLabel}`;
               playerFeedback.className = 'text-center font-black text-xl text-ev-orange animate-bounce min-h-[28px]';
             } else {
               playerFeedback.textContent = `Position #${msg.rank} in queue (${sec}s)`;
@@ -1304,7 +1518,7 @@
           playerBuzzerView.classList.remove('hidden');
           playerFeedback.textContent = 'Game started! Listen to host...';
         } else if (msg.type === 'GAME_OVER') {
-          displayPlayerEndGameResults(msg, myTeamName);
+          displayPlayerEndGameResults(msg, myPlayerName);
         }
       }
 
