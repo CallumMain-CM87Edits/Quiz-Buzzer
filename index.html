@@ -121,7 +121,7 @@
         </div>
       </div>
 
-      <!-- Live Buzz Queue (Elevated directly beneath iPad controls) -->
+      <!-- Live Buzz Queue -->
       <div class="bg-ev-surface border border-ev rounded-2xl p-5 space-y-3 shadow-lg">
         <div class="flex items-center justify-between">
           <h3 class="font-extrabold text-white text-base tracking-tight uppercase">Live Buzz Queue</h3>
@@ -193,6 +193,9 @@
                 <option value="bell">🛎️ Service Bell</option>
                 <option value="buzzer">📢 Game Show Horn</option>
                 <option value="arcade">⚡ Arcade Zap</option>
+                <option value="Iran.mp3">🛢️ Iran</option>
+                <option value="Rosebank.mp3">🌊 Rosebank</option>
+                <option value="Jackdaw.mp3">⚡ Jackdaw</option>
               </select>
             </div>
 
@@ -1015,10 +1018,36 @@
         return `${minutes}:${seconds}.${hundredths}`;
       }
 
-      presetSoundSelect.addEventListener('change', (e) => {
-        STATE.defaultAudioBuffer = generatePresetBuffer(e.target.value);
-        STATE.activeSoundName = e.target.options[e.target.selectedIndex].text;
-        activeSoundNameSpan.textContent = STATE.activeSoundName;
+      async function loadDefaultSound(value, labelText) {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        if (value.endsWith('.mp3')) {
+          activeSoundNameSpan.textContent = `Loading ${labelText}...`;
+          try {
+            const response = await fetch(`./${encodeURIComponent(value)}`);
+            if (!response.ok) throw new Error('File not found');
+            const arrayBuffer = await response.arrayBuffer();
+            STATE.defaultAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
+            STATE.activeSoundName = labelText;
+            activeSoundNameSpan.textContent = labelText;
+          } catch (err) {
+            console.error('Failed to load bundled MP3:', err);
+            alert(`Could not load ${value}. Make sure ${value} is uploaded to your GitHub repo root.`);
+            STATE.defaultAudioBuffer = generatePresetBuffer('bell');
+            activeSoundNameSpan.textContent = 'Using Service Bell (Fallback)';
+          }
+        } else {
+          STATE.defaultAudioBuffer = generatePresetBuffer(value);
+          STATE.activeSoundName = labelText;
+          activeSoundNameSpan.textContent = labelText;
+        }
+      }
+
+      presetSoundSelect.addEventListener('change', async (e) => {
+        const selectedVal = e.target.value;
+        const selectedText = e.target.options[e.target.selectedIndex].text;
+        await loadDefaultSound(selectedVal, selectedText);
       });
 
       soundFileInput.addEventListener('change', async (e) => {
